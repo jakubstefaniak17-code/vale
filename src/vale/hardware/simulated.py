@@ -23,7 +23,7 @@ class SimulatedHeadController(HeadController):
         self._logger.debug("SIM POSE pan=%.2f tilt=%.2f", pose.pan_deg, pose.tilt_deg)
 
     def emergency_stop(self) -> None:
-        self._logger.warning("SIM emergency stop")
+        self._logger.info("SIM emergency stop")
 
     def close(self) -> None:
         self._connected = False

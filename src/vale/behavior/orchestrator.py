@@ -50,9 +50,11 @@ class ValeOrchestrator:
             )
             self._camera.open()
         previous = time.monotonic()
+        frame_interval = 1.0 / max(1, self._config.app.target_fps)
         self._logger.info("VALE MVP started. Press Q to quit, E for emergency stop.")
         try:
             while True:
+                loop_started = time.monotonic()
                 frame = self._camera.read()
                 now = time.monotonic()
                 dt = now - previous
@@ -86,6 +88,10 @@ class ValeOrchestrator:
                 if key == ord("e"):
                     self._controller.emergency_stop()
                     self._logger.warning("Emergency stop requested from keyboard")
+
+                remaining = frame_interval - (time.monotonic() - loop_started)
+                if remaining > 0:
+                    time.sleep(remaining)
         finally:
             self._controller.emergency_stop()
             self._camera.close()

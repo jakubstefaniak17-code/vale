@@ -19,3 +19,15 @@ Haar Cascade jest dostępny bez pobierania dodatkowego modelu i pozwala szybko p
 ## ADR-005: brak chmury w MVP
 
 Pierwszy etap nie wysyła obrazu, dźwięku ani danych użytkownika do usług zewnętrznych. Integracje sieciowe wymagają osobnej decyzji Product Ownera.
+
+## ADR-006: uruchamianie przez pliki BAT na Windows
+
+Podstawowa ścieżka użytkownika nie wymaga PowerShella ani ręcznego wpisywania poleceń. Pliki `SETUP_VALE.bat`, `START_VALE_SIMULATION.bat` i `VERIFY_VALE.bat` wywołują skrypty techniczne z katalogu `scripts` i pozostają cienkimi wrapperami możliwymi do łatwego zastąpienia.
+
+## ADR-007: renderowanie twarzy niezależne od okna
+
+`RobotFaceDisplay.draw()` generuje obraz jako tablicę NumPy, a `render()` jedynie przekazuje go do OpenCV. Umożliwia to testowanie w CI bez monitora oraz późniejsze wysyłanie tego samego obrazu na fizyczny ekran robota.
+
+## ADR-008: samodzielny test instalacji
+
+Polecenie `vale-self-test` sprawdza konfigurację, zależności, detektor twarzy, tracker, symulator, kamerę zastępczą, twarz i wizualizator bez używania kamery, ESP32 i okien GUI. Pozwala szybko oddzielić błąd instalacji od problemu sprzętowego.

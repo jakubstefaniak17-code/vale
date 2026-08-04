@@ -23,8 +23,12 @@ Foldery `audio`, `conversation`, `personality`, `memory` i `providers` są przyg
 
 ## Stabilność ruchu
 
-Tracker wykorzystuje martwą strefę, filtr wykładniczy, limit prędkości, limit przyspieszenia, limity osi oraz opóźniony powrót do pozycji neutralnej. Firmware ponownie ogranicza kąty i posiada watchdog komunikacji.
+Tracker wykorzystuje martwą strefę, filtr wykładniczy, limit prędkości, limit przyspieszenia, limity osi oraz opóźniony powrót do pozycji neutralnej. Firmware ponownie ogranicza kąty i posiada watchdog komunikacji. Główna pętla respektuje `target_fps`, aby nie obciążać niepotrzebnie procesora i zachować przewidywalne tempo aktualizacji.
 
 ## Planowane rozszerzenie stanów
 
 Następna wersja wydzieli jawny automat stanów: `IDLE`, `SEARCHING_FOR_FACE`, `TRACKING`, `PRIVACY`, `ERROR`. Późniejsze etapy dodadzą `LISTENING`, `THINKING` i `SPEAKING`.
+
+## Weryfikacja bez sprzętu
+
+`vale-self-test` uruchamia deterministyczny przepływ kontroli konfiguracji, zależności, detektora, trackera, kontrolera symulowanego, kamery zastępczej, renderera twarzy i wizualizatora. Generowanie obrazu twarzy jest oddzielone od `cv2.imshow`, dzięki czemu działa również w CI bez fizycznego ekranu.

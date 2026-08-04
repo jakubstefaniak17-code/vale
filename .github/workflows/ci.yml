@@ -16,4 +16,5 @@ jobs:
       - run: python -m pip install --upgrade pip
       - run: pip install -e ".[dev]"
       - run: ruff check .
+      - run: vale-self-test
       - run: pytest --cov=vale --cov-report=term-missing

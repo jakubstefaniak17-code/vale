@@ -33,9 +33,14 @@ class RobotFaceDisplay:
         self._state.target_visible = target_visible
         self._state.status = "TRACKING" if target_visible else "IDLE"
 
-    def render(self) -> None:
-        now = time.monotonic()
-        blink_amount = self._blink_amount(now)
+    def draw(self, now: float | None = None) -> np.ndarray:
+        """Build the face frame without opening a GUI window.
+
+        Keeping drawing separate from ``cv2.imshow`` makes the face testable in CI and
+        allows a future physical display adapter to reuse the same rendered frame.
+        """
+        current_time = time.monotonic() if now is None else now
+        blink_amount = self._blink_amount(current_time)
         canvas = np.zeros(
             (self._config.window_height, self._config.window_width, 3), dtype=np.uint8
         )
@@ -75,7 +80,10 @@ class RobotFaceDisplay:
             1,
             cv2.LINE_AA,
         )
-        cv2.imshow(self._window_name, canvas)
+        return canvas
+
+    def render(self) -> None:
+        cv2.imshow(self._window_name, self.draw())
 
     def close(self) -> None:
         cv2.destroyWindow(self._window_name)
