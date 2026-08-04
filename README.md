@@ -1,6 +1,6 @@
 # VALE — fizyczny asystent AI z osobowością
 
-VALE 0.1.1 to działający MVP warstwy ruchu i obrazu robota biurkowego: kamera USB, wykrywanie największej twarzy, bezpieczne wyznaczanie pan/tilt, płynne sterowanie, ESP32 przez USB, tryb symulacji oraz animowana twarz z kierunkiem spojrzenia i mruganiem.
+VALE 0.1.2 to działający MVP warstwy ruchu i obrazu robota biurkowego: kamera USB, wielokierunkowe wykrywanie twarzy, bezpieczne wyznaczanie pan/tilt, płynne sterowanie, ESP32 przez USB, tryb symulacji oraz animowana twarz z kierunkiem spojrzenia i mruganiem.
 
 ## Stan projektu
 
@@ -21,9 +21,40 @@ Nie potrzebujesz PowerShella ani terminala.
 2. Otwórz folder projektu.
 3. Uruchom dwuklikiem `SETUP_VALE.bat`.
 4. Poczekaj, aż pojawi się komunikat `INSTALACJA ZAKONCZONA POMYSLNIE`.
-5. Uruchom dwuklikiem `START_VALE_SIMULATION.bat`.
+5. Jeżeli masz kilka kamer, uruchom `SELECT_VALE_CAMERA.bat` i wybierz właściwy obraz.
+6. Uruchom dwuklikiem `START_VALE_SIMULATION.bat`.
 
 Pierwsza instalacja pobiera zależności Pythona, więc wymaga połączenia z internetem. Kolejne uruchomienia nie instalują ich ponownie.
+
+## Wybór kamery Creative Live!Cam
+
+Uruchom `SELECT_VALE_CAMERA.bat`. Program kolejno pokaże obraz z dostępnych kamer.
+
+- `Enter` albo `Y` — użyj aktualnie pokazanej kamery,
+- `Spacja` albo `N` — przejdź do następnej kamery,
+- `Q` albo `Esc` — anuluj.
+
+Gdy zobaczysz obraz z Creative Live!Cam, naciśnij `Enter`. Numer urządzenia zostanie zapisany lokalnie w pliku `.vale-camera-index`. Plik jest ignorowany przez Git, więc wybór kamery nie zmienia repozytorium i pozostaje tylko na danym komputerze.
+
+W razie potrzeby można nadal wymusić kamerę ręcznie:
+
+```text
+.venv\Scripts\vale.exe --simulation --camera 1
+```
+
+## Wielokierunkowe wykrywanie twarzy
+
+Domyślny detektor `multiview_haar` działa etapowo:
+
+1. szybkie wykrywanie frontalne,
+2. alternatywne wykrywanie frontalne,
+3. profil prawy,
+4. profil lewy przez analizę odbitego obrazu,
+5. twarz lekko pochylona o około `-20°` lub `+20°`.
+
+Dzięki temu VALE nie wymaga już niemal idealnie frontalnego ustawienia twarzy. Na podglądzie kamery obok ramki pojawia się informacja, który wariant wykrył twarz, np. `frontal`, `profile-left`, `profile-right` albo `tilted-20`.
+
+Jest to nadal lekki detektor oparty na kaskadach OpenCV. Skrajny profil, zasłonięta twarz albo bardzo słabe światło mogą nadal spowodować chwilową utratę celu. Dokładniejszy detektor DNN pozostaje następnym planowanym rozszerzeniem.
 
 ## Co pokaże symulacja
 
@@ -87,13 +118,15 @@ Nie podłączaj dwóch serw SG90/MG90S bezpośrednio do zasilania płytki ESP32 
 
 ## Konfiguracja
 
-Limity, kierunki osi, martwe strefy, szybkość, przyspieszenie i port znajdują się w `config/default.yaml`. Przed pierwszym ruchem fizycznego mechanizmu ustaw bardzo wąskie zakresy i poszerzaj je dopiero po kalibracji.
+Limity, kierunki osi, martwe strefy, szybkość, przyspieszenie i ustawienia detektora znajdują się w `config/default.yaml`. Przed pierwszym ruchem fizycznego mechanizmu ustaw bardzo wąskie zakresy i poszerzaj je dopiero po kalibracji.
 
 ## Najważniejsze pliki
 
 - `src/vale/motion/tracker.py` — logika bezpiecznego śledzenia,
 - `src/vale/behavior/orchestrator.py` — centralny przepływ MVP,
-- `src/vale/vision/face_detector.py` — wykrywanie największej twarzy,
+- `src/vale/vision/face_detector.py` — wielokierunkowe wykrywanie twarzy,
+- `src/vale/vision/camera.py` — obsługa kamer i backendów Windows,
+- `src/vale/app/camera_select.py` — interaktywny wybór kamery,
 - `src/vale/face/display.py` — ekran twarzy i mruganie,
 - `src/vale/hardware/serial_servo.py` — komunikacja z ESP32,
 - `src/vale/app/self_test.py` — test instalacji bez sprzętu,

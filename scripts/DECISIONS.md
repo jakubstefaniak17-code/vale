@@ -1,0 +1,41 @@
+# Dziennik decyzji
+
+## ADR-001: Python 3.12 i pakiet `src`
+
+Wybrano Python 3.12, typowanie i układ `src`, aby ograniczyć przypadkowe importy z katalogu roboczego i ułatwić testowanie.
+
+## ADR-002: Arduino C++ dla pierwszego firmware
+
+Arduino C++ skraca drogę do działającego prototypu z `ESP32Servo` i `ArduinoJson`. Przejście do ESP-IDF pozostaje możliwe po potwierdzeniu sprzętu produkcyjnego.
+
+## ADR-003: dwustopniowe zabezpieczenie zakresu
+
+Kąty są ograniczane zarówno w aplikacji, jak i na ESP32. Błąd lub utrata komunikacji po stronie Windows nie może bezpośrednio wysłać serw poza skonfigurowany zakres.
+
+## ADR-004: OpenCV Haar w MVP
+
+Haar Cascade jest dostępny bez pobierania dodatkowego modelu i pozwala szybko przetestować cały przepływ. Interfejs detektora zostanie później zastąpiony dokładniejszym, nadal wymiennym providerem.
+
+## ADR-005: brak chmury w MVP
+
+Pierwszy etap nie wysyła obrazu, dźwięku ani danych użytkownika do usług zewnętrznych. Integracje sieciowe wymagają osobnej decyzji Product Ownera.
+
+## ADR-006: uruchamianie przez pliki BAT na Windows
+
+Podstawowa ścieżka użytkownika nie wymaga PowerShella ani ręcznego wpisywania poleceń. Pliki `SETUP_VALE.bat`, `START_VALE_SIMULATION.bat` i `VERIFY_VALE.bat` wywołują skrypty techniczne z katalogu `scripts` i pozostają cienkimi wrapperami możliwymi do łatwego zastąpienia.
+
+## ADR-007: renderowanie twarzy niezależne od okna
+
+`RobotFaceDisplay.draw()` generuje obraz jako tablicę NumPy, a `render()` jedynie przekazuje go do OpenCV. Umożliwia to testowanie w CI bez monitora oraz późniejsze wysyłanie tego samego obrazu na fizyczny ekran robota.
+
+## ADR-008: samodzielny test instalacji
+
+Polecenie `vale-self-test` sprawdza konfigurację, zależności, detektor twarzy, tracker, symulator, kamerę zastępczą, twarz i wizualizator bez używania kamery, ESP32 i okien GUI. Pozwala szybko oddzielić błąd instalacji od problemu sprzętowego.
+
+## ADR-009: wielokierunkowy detektor Haar przed przejściem na DNN
+
+Po pierwszym teście użytkownika pojedyncza kaskada frontalna została rozszerzona o alternatywną kaskadę frontalną, oba profile oraz dwa lekko obrócone warianty obrazu. Rozwiązanie nie dodaje dużych modeli ani nowych zależności, pozostaje szybkie na CPU i poprawia działanie przy obrocie głowy. Dokładniejszy detektor DNN pozostaje wymiennym, późniejszym providerem.
+
+## ADR-010: lokalny wybór kamery poza konfiguracją śledzoną przez Git
+
+Wybrany indeks kamery jest zapisywany w `.vale-camera-index`, który znajduje się w `.gitignore`. Dzięki temu użytkownik może wybrać Creative Live!Cam bez modyfikowania `config/default.yaml` i bez tworzenia zmian widocznych w GitHub Desktop. Argument `--camera` nadal ma najwyższy priorytet.

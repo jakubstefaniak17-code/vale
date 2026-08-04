@@ -12,7 +12,7 @@ from vale.hardware.base import HeadController
 from vale.motion.tracker import FaceTracker
 from vale.motion.visualizer import MotionVisualizer
 from vale.vision.camera import CameraSource, OfflineCameraSource
-from vale.vision.face_detector import FaceDetection, HaarFaceDetector
+from vale.vision.face_detector import FaceDetection, build_face_detector
 
 
 class ValeOrchestrator:
@@ -29,7 +29,7 @@ class ValeOrchestrator:
             config.app.frame_width,
             config.app.frame_height,
         )
-        self._detector = HaarFaceDetector(config.vision)
+        self._detector = build_face_detector(config.vision)
         self._tracker = FaceTracker(config.motion)
         self._face = RobotFaceDisplay(config.face)
         self._motion_visualizer = MotionVisualizer(config.motion)
@@ -115,6 +115,16 @@ class ValeOrchestrator:
                 (detection.x + detection.width, detection.y + detection.height),
                 (255, 255, 255),
                 2,
+            )
+            cv2.putText(
+                frame,
+                detection.source,
+                (detection.x, max(18, detection.y - 8)),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.5,
+                (255, 255, 255),
+                1,
+                cv2.LINE_AA,
             )
         cv2.putText(
             frame,

@@ -38,10 +38,16 @@ motion:
   neutral_return_speed_deg_per_second: 18.0
 
 vision:
-  detector: haar
+  detector: multiview_haar
   minimum_face_size_px: 60
   detection_scale_factor: 1.1
   detection_min_neighbors: 5
+  profile_detection_min_neighbors: 4
+  rotated_detection_min_neighbors: 5
+  enable_profile_detection: true
+  enable_rotated_detection: true
+  equalize_histogram: true
+  rotation_angles_deg: [-20.0, 20.0]
 
 face:
   window_width: 480

@@ -31,3 +31,11 @@ Podstawowa ścieżka użytkownika nie wymaga PowerShella ani ręcznego wpisywani
 ## ADR-008: samodzielny test instalacji
 
 Polecenie `vale-self-test` sprawdza konfigurację, zależności, detektor twarzy, tracker, symulator, kamerę zastępczą, twarz i wizualizator bez używania kamery, ESP32 i okien GUI. Pozwala szybko oddzielić błąd instalacji od problemu sprzętowego.
+
+## ADR-009: wielokierunkowy detektor Haar przed przejściem na DNN
+
+Po pierwszym teście użytkownika pojedyncza kaskada frontalna została rozszerzona o alternatywną kaskadę frontalną, oba profile oraz dwa lekko obrócone warianty obrazu. Rozwiązanie nie dodaje dużych modeli ani nowych zależności, pozostaje szybkie na CPU i poprawia działanie przy obrocie głowy. Dokładniejszy detektor DNN pozostaje wymiennym, późniejszym providerem.
+
+## ADR-010: lokalny wybór kamery poza konfiguracją śledzoną przez Git
+
+Wybrany indeks kamery jest zapisywany w `.vale-camera-index`, który znajduje się w `.gitignore`. Dzięki temu użytkownik może wybrać Creative Live!Cam bez modyfikowania `config/default.yaml` i bez tworzenia zmian widocznych w GitHub Desktop. Argument `--camera` nadal ma najwyższy priorytet.

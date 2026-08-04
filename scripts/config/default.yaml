@@ -1,0 +1,57 @@
+app:
+  simulation: true
+  camera_index: 0
+  video_path: null
+  frame_width: 640
+  frame_height: 480
+  target_fps: 20
+  show_camera_preview: true
+  show_robot_face: true
+  show_motion_simulation: true
+
+serial:
+  port: COM3
+  baudrate: 115200
+  command_rate_hz: 20
+  timeout_seconds: 0.5
+
+motion:
+  pan:
+    minimum_deg: 55.0
+    maximum_deg: 125.0
+    neutral_deg: 90.0
+    invert: false
+    proportional_gain: 22.0
+  tilt:
+    minimum_deg: 65.0
+    maximum_deg: 115.0
+    neutral_deg: 90.0
+    invert: true
+    proportional_gain: 18.0
+  dead_zone_x: 0.08
+  dead_zone_y: 0.10
+  smoothing_alpha: 0.20
+  maximum_speed_deg_per_second: 55.0
+  maximum_acceleration_deg_per_second2: 140.0
+  lost_target_hold_seconds: 1.0
+  neutral_return_delay_seconds: 3.0
+  neutral_return_speed_deg_per_second: 18.0
+
+vision:
+  detector: multiview_haar
+  minimum_face_size_px: 60
+  detection_scale_factor: 1.1
+  detection_min_neighbors: 5
+  profile_detection_min_neighbors: 4
+  rotated_detection_min_neighbors: 5
+  enable_profile_detection: true
+  enable_rotated_detection: true
+  equalize_histogram: true
+  rotation_angles_deg: [-20.0, 20.0]
+
+face:
+  window_width: 480
+  window_height: 320
+  blink_interval_min_seconds: 2.5
+  blink_interval_max_seconds: 6.0
+  blink_duration_seconds: 0.16

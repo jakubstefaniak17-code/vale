@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.2 — 2026-08-04
+
+- zastąpiono pojedynczy frontalny detektor lekkim detektorem wielokierunkowym,
+- dodano alternatywną kaskadę frontalną,
+- dodano wykrywanie profilu prawego i lewego,
+- dodano wykrywanie twarzy lekko pochylonej w obu kierunkach,
+- dodano wyrównanie histogramu dla trudniejszego oświetlenia,
+- dodano etykietę źródła detekcji na podglądzie kamery,
+- dodano interaktywny wybór kamery przez `SELECT_VALE_CAMERA.bat`,
+- dodano lokalny, ignorowany przez Git zapis wybranego indeksu kamery,
+- dodano próbę kilku backendów kamery na Windows i krótki czas rozgrzewania urządzenia,
+- rozszerzono testy do 20 przypadków.
+
 ## 0.1.1 — 2026-08-04
 
 - uporządkowano repozytorium po publikacji,

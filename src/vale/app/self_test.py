@@ -15,7 +15,7 @@ from vale.motion.models import FaceObservation, HeadPose
 from vale.motion.tracker import FaceTracker
 from vale.motion.visualizer import MotionVisualizer
 from vale.vision.camera import OfflineCameraSource
-from vale.vision.face_detector import HaarFaceDetector
+from vale.vision.face_detector import build_face_detector
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -40,7 +40,7 @@ def run_self_test(config_path: Path) -> list[str]:
     messages.append(f"NumPy: {np.__version__}")
     messages.append(f"PyYAML: {yaml.__version__}")
 
-    detector = HaarFaceDetector(config.vision)
+    detector = build_face_detector(config.vision)
     blank = np.zeros((config.app.frame_height, config.app.frame_width, 3), dtype=np.uint8)
     if detector.detect_largest(blank) is not None:
         raise RuntimeError("face detector unexpectedly found a face in a blank frame")

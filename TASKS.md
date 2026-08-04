@@ -6,6 +6,8 @@
 - [x] Struktura pakietu i centralna konfiguracja YAML.
 - [x] Kamera USB i odporna obsługa błędu otwarcia.
 - [x] Wykrywanie największej twarzy.
+- [x] Wykrywanie twarzy frontalnej, obu profili i lekkiego pochylenia.
+- [x] Interaktywny wybór kamery USB z lokalnym zapisem ustawienia.
 - [x] Normalizacja przesunięcia względem środka obrazu.
 - [x] Martwa strefa i wygładzanie wejścia.
 - [x] Limity prędkości, przyspieszenia i mechaniczne osi.
@@ -18,10 +20,11 @@
 - [x] GitHub Actions dla Windows/Python 3.12.
 - [x] Uruchamianie instalacji, symulacji i testów plikami `.bat`.
 - [x] Samodzielny test instalacji bez kamery, GUI i ESP32.
+- [x] Pierwsze uruchomienie symulacji na komputerze właściciela.
 
 ## IN PROGRESS
 
-- [ ] Pierwsze uruchomienie symulacji na komputerze właściciela.
+- [ ] Walidacja wielokierunkowego detektora na Creative Live!Cam.
 - [ ] Weryfikacja pierwszego przebiegu GitHub Actions.
 - [ ] Test na fizycznym ESP32 i mechanizmie pan–tilt.
 - [ ] Kalibracja rzeczywistych limitów oraz kierunków osi.
@@ -31,7 +34,7 @@
 
 - [ ] Jawny automat stanów zachowania.
 - [ ] Stabilizacja celu między kolejnymi detekcjami.
-- [ ] Lepszy detektor twarzy jako wymienny provider.
+- [ ] Dokładniejszy detektor DNN jako wymienny provider.
 - [ ] Tryb prywatności kamera/mikrofon.
 - [ ] Więcej stanów i animacji twarzy.
 - [ ] STT, LLM i TTS po ustabilizowaniu ruchu.

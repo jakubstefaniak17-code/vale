@@ -9,6 +9,7 @@ from vale.behavior.orchestrator import ValeOrchestrator
 from vale.common.config import load_config
 from vale.hardware.serial_servo import SerialHeadController
 from vale.hardware.simulated import SimulatedHeadController
+from vale.vision.camera_selection import read_camera_index
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -43,10 +44,17 @@ def main() -> None:
     if args.hardware:
         simulation = False
 
+    saved_camera_index = read_camera_index()
+    if args.camera is not None:
+        selected_camera_index = args.camera
+    elif saved_camera_index is not None:
+        selected_camera_index = saved_camera_index
+    else:
+        selected_camera_index = config.app.camera_index
     app = replace(
         config.app,
         simulation=simulation,
-        camera_index=config.app.camera_index if args.camera is None else args.camera,
+        camera_index=selected_camera_index,
         video_path=config.app.video_path if args.video is None else args.video,
     )
     serial = replace(config.serial, port=config.serial.port if args.port is None else args.port)

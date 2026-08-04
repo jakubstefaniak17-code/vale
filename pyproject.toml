@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vale-robot"
-version = "0.1.1"
+version = "0.1.2"
 description = "VALE desktop robot MVP: vision, face tracking, animated face and ESP32 servo control."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -29,6 +29,7 @@ dev = [
 vale = "vale.app.main:main"
 vale-calibrate = "vale.app.calibrate:main"
 vale-self-test = "vale.app.self_test:main"
+vale-camera-select = "vale.app.camera_select:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

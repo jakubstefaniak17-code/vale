@@ -6,13 +6,13 @@ Aplikacja komputerowa jest źródłem decyzji wysokiego poziomu, a ESP32 jest be
 
 ## Przepływ danych MVP
 
-`CameraSource -> HaarFaceDetector -> FaceTracker -> HeadController`
+`CameraSource -> MultiViewHaarFaceDetector -> FaceTracker -> HeadController`
 
 Równolegle wynik śledzenia trafia do `RobotFaceDisplay`. Tylko `ValeOrchestrator` koordynuje kamerę, ekran i ruch, dzięki czemu moduły nie walczą o serwa.
 
 ## Moduły
 
-- `vision`: źródła obrazu i detektory,
+- `vision`: źródła obrazu, lokalny wybór kamery i detektory wielokierunkowe,
 - `motion`: przeliczenie błędu obrazu na bezpieczny ruch,
 - `hardware`: adapter ESP32 oraz symulator,
 - `face`: animacja ekranu,
@@ -20,6 +20,12 @@ Równolegle wynik śledzenia trafia do `RobotFaceDisplay`. Tylko `ValeOrchestrat
 - `common`: konfiguracja i wspólne modele.
 
 Foldery `audio`, `conversation`, `personality`, `memory` i `providers` są przygotowane pod kolejne etapy, lecz obecnie nie zawierają logiki produkcyjnej.
+
+## Detekcja wielokierunkowa
+
+Detektor wykonuje szybki przebieg frontalny, następnie alternatywny frontalny, profile w obu kierunkach oraz warianty obrazu obrócone o około 20 stopni. Dodatkowe przebiegi są uruchamiane dopiero po braku detekcji frontalnej, aby zachować niskie obciążenie CPU. Każdy wynik jest przeliczany z powrotem na współrzędne oryginalnej klatki.
+
+Wybrany indeks kamery jest przechowywany lokalnie w `.vale-camera-index`; argument `--camera` może go jednorazowo nadpisać. Na Windows `CameraSource` kolejno próbuje DirectShow, Media Foundation i automatyczny backend OpenCV.
 
 ## Stabilność ruchu
 

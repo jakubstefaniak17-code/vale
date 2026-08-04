@@ -87,6 +87,29 @@ class VisionConfig:
     minimum_face_size_px: int
     detection_scale_factor: float
     detection_min_neighbors: int
+    profile_detection_min_neighbors: int
+    rotated_detection_min_neighbors: int
+    enable_profile_detection: bool
+    enable_rotated_detection: bool
+    equalize_histogram: bool
+    rotation_angles_deg: tuple[float, ...]
+
+    def validate(self) -> None:
+        if self.detector not in {"haar", "multiview_haar", "multiview-haar"}:
+            raise ValueError(f"Unsupported vision.detector: {self.detector}")
+        if self.minimum_face_size_px <= 0:
+            raise ValueError("minimum_face_size_px must be positive")
+        if self.detection_scale_factor <= 1.0:
+            raise ValueError("detection_scale_factor must be greater than 1")
+        for name, value in (
+            ("detection_min_neighbors", self.detection_min_neighbors),
+            ("profile_detection_min_neighbors", self.profile_detection_min_neighbors),
+            ("rotated_detection_min_neighbors", self.rotated_detection_min_neighbors),
+        ):
+            if value < 1:
+                raise ValueError(f"{name} must be at least 1")
+        if any(abs(angle) > 45 for angle in self.rotation_angles_deg):
+            raise ValueError("rotation_angles_deg must stay within -45..45 degrees")
 
 
 @dataclass(frozen=True, slots=True)
@@ -125,10 +148,17 @@ def load_config(path: str | Path) -> ValeConfig:
         **motion_raw,
     )
     motion.validate()
+    vision_raw = dict(raw["vision"])
+    vision_raw["rotation_angles_deg"] = tuple(
+        float(angle) for angle in vision_raw.get("rotation_angles_deg", (-20.0, 20.0))
+    )
+    vision = VisionConfig(**vision_raw)
+    vision.validate()
+
     return ValeConfig(
         app=AppConfig(**raw["app"]),
         serial=SerialConfig(**raw["serial"]),
         motion=motion,
-        vision=VisionConfig(**raw["vision"]),
+        vision=vision,
         face=FaceConfig(**raw["face"]),
     )

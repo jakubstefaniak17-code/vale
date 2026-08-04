@@ -6,7 +6,7 @@ Struktura pakietu, konfiguracja, logowanie, testy, CI, dokumentacja i uruchamian
 
 ## M1 — wizja, śledzenie i ruch — IN PROGRESS
 
-MVP działa programowo w symulacji i ma adapter ESP32. Pozostaje uruchomienie na komputerze właściciela, kalibracja na rzeczywistym mechanizmie, test utraty USB i strojenie regulatora.
+MVP działa na komputerze właściciela, ma wielokierunkowe wykrywanie twarzy, wybór kamery USB i adapter ESP32. Pozostaje walidacja nowego detektora na Creative Live!Cam, kalibracja na rzeczywistym mechanizmie, test utraty USB i strojenie regulatora.
 
 ## M2 — twarz i jawny automat zachowania
 
