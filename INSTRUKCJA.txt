@@ -1,0 +1,14 @@
+﻿VALE — wysłanie zatwierdzonego projektu na GitHub
+
+1. Rozpakuj całą paczkę ZIP.
+2. Kliknij prawym przyciskiem myszy plik upload-vale.ps1.
+3. Wybierz „Uruchom przy użyciu programu PowerShell”.
+4. Gdy GitHub poprosi o logowanie, użyj konta mającego zapis do:
+   https://github.com/jakubstefaniak17-code/vale
+5. Po powodzeniu skrypt otworzy repozytorium w przeglądarce.
+
+Jeżeli Windows zablokuje skrypt:
+- otwórz PowerShell w rozpakowanym folderze,
+- wykonaj:
+  Set-ExecutionPolicy -Scope Process Bypass
+  .\upload-vale.ps1
