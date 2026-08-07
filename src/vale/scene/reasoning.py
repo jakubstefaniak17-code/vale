@@ -240,5 +240,12 @@ class SceneChangeDetector:
                         self._counts[key],
                     )
                 )
-        self._previous = current
+                if kind is SceneChangeType.OBJECT_DISAPPEARED:
+                    self._previous.pop(object_id, None)
+                elif object_id in current:
+                    self._previous[object_id] = current[object_id]
+        candidate_objects = {object_id for _, object_id, _ in candidates}
+        for object_id, item in current.items():
+            if object_id in self._previous and object_id not in candidate_objects:
+                self._previous[object_id] = item
         return tuple(output)

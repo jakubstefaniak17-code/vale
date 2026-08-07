@@ -2,7 +2,7 @@
 
 ## Scene & World Understanding V3
 
-Automatyczna bramka obejmuje 115 testów, Ruff i mypy strict. Testy V3 sprawdzają
+Automatyczna bramka obejmuje 116 testów, Ruff i mypy strict. Testy V3 sprawdzają
 stabilność ID, graf, depth fallback, strefy, interakcje, wskazywanie, facial cues,
 SQLite bez obrazów, privacy clear, model budgets oraz brak bezpośredniej komendy ruchu.
 

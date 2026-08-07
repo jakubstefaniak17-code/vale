@@ -14,7 +14,11 @@ from vale.scene.models import (
     SceneObject,
     TrackState,
 )
-from vale.scene.reasoning import HumanObjectInteractionEngine, PointingResolver
+from vale.scene.reasoning import (
+    HumanObjectInteractionEngine,
+    PointingResolver,
+    SceneChangeDetector,
+)
 
 
 def scene_object(
@@ -69,3 +73,17 @@ def test_interaction_requires_temporal_confirmation() -> None:
     interaction = engine.update(human, (cup,), 1.1)[0]
     assert interaction.type is InteractionType.TOUCHING
     assert interaction.evidence_frames == 2
+
+
+def test_scene_changes_require_confirmation_and_ignore_single_frame_jitter() -> None:
+    detector = SceneChangeDetector(confirmation_frames=2, movement_threshold=0.1)
+    cup = scene_object("cup-001", "cup", BoundingBox(0.2, 0.3, 0.1, 0.1))
+    assert detector.update((cup,), 1.0) == ()
+    appeared = detector.update((cup,), 1.1)
+    assert appeared[0].description == "cup appeared"
+    jitter = replace(cup, box=BoundingBox(0.21, 0.3, 0.1, 0.1))
+    assert detector.update((jitter,), 1.2) == ()
+    moved = replace(cup, box=BoundingBox(0.5, 0.3, 0.1, 0.1))
+    assert detector.update((moved,), 1.3) == ()
+    confirmed_move = detector.update((moved,), 1.4)
+    assert confirmed_move[0].description == "cup moved"

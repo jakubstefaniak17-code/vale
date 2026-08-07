@@ -7,7 +7,7 @@ grafu, strefy, promień wskazywania, czasowe potwierdzenie interakcji, wygładza
 sygnałów mimicznych, schemat SQLite bez obrazów, semantic fallback, scheduler, budżet
 VRAM, privacy clear, behavior intents i Attention target.
 
-Wynik implementacji: 115 testów przeszło, Ruff bez błędów, mypy strict bez błędów.
+Wynik implementacji: 116 testów przeszło, Ruff bez błędów, mypy strict bez błędów.
 Wynik CI z PR jest źródłem prawdy po publikacji gałęzi.
 
 Benchmark samego rdzenia (16 obiektów, depth fallback + tracker + pełny graf, 1500
