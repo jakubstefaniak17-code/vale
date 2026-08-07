@@ -8,6 +8,7 @@ from vale.telemetry.replay import (
     interpret_human_replay,
     load_human_geometry_replay,
     load_target_replay,
+    replay_understanding,
 )
 
 
@@ -58,6 +59,10 @@ def test_human_geometry_replay_contains_no_image(tmp_path) -> None:  # type: ign
         body_center_y=0.55,
         body_scale=0.7,
         pose_confidence=0.91,
+        primary_action="WALKING",
+        action_confidence=0.82,
+        novelty=0.7,
+        behavior_intent="FOLLOW_PERSON",
     )
     recorder.append(human_item)
     recorder.stop()
@@ -65,3 +70,6 @@ def test_human_geometry_replay_contains_no_image(tmp_path) -> None:  # type: ign
     assert replay[0] is not None
     assert replay[0].person_id == "person-7"
     assert interpret_human_replay(replay)[0].confidence == 0.91
+    cognitive = replay_understanding(path)
+    assert cognitive[0].state.person_id == "person-7"
+    assert cognitive[0].state.pose_confidence == 0.91

@@ -6,7 +6,11 @@ from pathlib import Path
 from vale.motion.models import FaceObservation
 from vale.perception.activity import ActivityInterpreter
 from vale.perception.history import HumanMotionHistory
-from vale.perception.models import HumanObservation, HumanState
+from vale.perception.models import ActivityState, GestureType, HumanObservation, HumanState
+from vale.understanding.action_provider import TemporalRuleActionProvider
+from vale.understanding.models import UnderstandingSnapshot
+from vale.understanding.semantic_vision import DisabledSemanticVisionProvider, SemanticVisionWorker
+from vale.understanding.worker import UnderstandingPipeline
 
 
 def load_target_replay(path: str | Path) -> list[FaceObservation | None]:
@@ -66,3 +70,41 @@ def interpret_human_replay(
         now = float(index) / 12.0 if observation is None else observation.timestamp
         states.append(interpreter.update(observation, now))
     return states
+
+
+def replay_understanding(path: str | Path) -> list[UnderstandingSnapshot]:
+    """Replay derived geometry and state through V2 without camera frames."""
+    observations = load_human_geometry_replay(path)
+    with Path(path).open(newline="", encoding="utf-8") as handle:
+        rows = list(csv.DictReader(handle))
+    pipeline = UnderstandingPipeline(
+        TemporalRuleActionProvider(),
+        SemanticVisionWorker(DisabledSemanticVisionProvider()),
+    )
+    snapshots: list[UnderstandingSnapshot] = []
+    try:
+        for index, (row, observation) in enumerate(zip(rows, observations, strict=True)):
+            activity = _enum_or_default(
+                ActivityState, row.get("activity_state", ""), ActivityState.UNKNOWN
+            )
+            gesture = _enum_or_default(GestureType, row.get("gesture", ""), GestureType.NONE)
+            state = HumanState(
+                activity=activity,
+                gesture=gesture,
+                confidence=float(row.get("pose_confidence") or 0.0),
+                motion_salience=float(row.get("motion_salience") or 0.0),
+                body_velocity_x=float(row.get("body_velocity_x") or 0.0),
+                body_velocity_y=float(row.get("body_velocity_y") or 0.0),
+            )
+            now = float(row.get("timestamp") or index / 10.0)
+            snapshots.append(pipeline.update(observation, state, now))
+    finally:
+        pipeline.close()
+    return snapshots
+
+
+def _enum_or_default(enum_type, value: str, default):  # type: ignore[no-untyped-def]
+    try:
+        return enum_type(value)
+    except ValueError:
+        return default

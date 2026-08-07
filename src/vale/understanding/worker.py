@@ -23,6 +23,7 @@ from vale.understanding.models import (
     Locomotion,
     Posture,
     Presence,
+    SemanticEventType,
     UnderstandingMetrics,
     UnderstandingSnapshot,
 )
@@ -78,6 +79,18 @@ class UnderstandingPipeline:
             self._processed_closed += 1
         novelty = self.novelty.score(action.type, fast_state.motion_salience, events, now)
         social = self.salience.score(action.type, events)
+        triggers = {
+            SemanticEventType.POSSIBLE_DRINKING,
+            SemanticEventType.POSSIBLE_EATING,
+            SemanticEventType.POSSIBLE_PHONE_USE,
+            SemanticEventType.UNKNOWN_MEANINGFUL_ACTION,
+            SemanticEventType.USER_REACHED,
+        }
+        meaningful = next(
+            (event.type.value for event in reversed(events) if event.type in triggers), None
+        )
+        if meaningful is not None or novelty >= 0.8:
+            self.semantic_worker.trigger(meaningful or "HIGH_NOVELTY", now)
         semantic = self.fusion.fuse(action, self.semantic_worker.result())
         observed = self._observed_facts(observation, fast_state)
         posture, locomotion = self._state_categories(fast_state)

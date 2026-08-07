@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vale-robot"
-version = "0.3.0"
-description = "VALE Human Perception Lab: local body understanding and pan/tilt digital twin."
+version = "0.4.0"
+description = "VALE Human Understanding Lab: local temporal context and digital twin."
 readme = "README.md"
 requires-python = ">=3.12"
 license = { text = "Proprietary" }

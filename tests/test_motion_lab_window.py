@@ -35,5 +35,5 @@ def test_motion_lab_composes_single_dashboard_frame() -> None:
         True,
         False,
     )
-    assert canvas.shape == (760, 1280, 3)
+    assert canvas.shape == (900, 1280, 3)
     assert canvas[720, 1100].any()  # emergency-stop button is visible
