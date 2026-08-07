@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.0 — 2026-08-07
+
+- dodano lokalny temporal action recognition nad znormalizowanym szkieletem,
+- rozdzielono observation, recognized action, inference i learned pattern,
+- dodano semantyczne zdarzenia, deduplikację, EpisodeBuilder i HumanWorldModel,
+- dodano novelty, social salience, BehaviorIntent, cooldown i habituację,
+- dodano bounded RoutineMiner oraz metadata-only SQLite,
+- dodano event-driven SemanticVisionProvider, RAM-only buffer i evidence fusion,
+- rozszerzono GUI, Digital Twin, telemetrię, replay i self-test,
+- wersja nadal nie zapisuje obrazu i nie pozwala AI sterować serwami bezpośrednio.
+
 ## 0.3.0 — 2026-08-07
 
 - dodano Human Perception Lab V1 z lokalnym MediaPipe Pose + Hand,

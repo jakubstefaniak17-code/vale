@@ -95,3 +95,15 @@ class TemporalRuleActionProvider:
             min(0.6, features.motion_energy * 2.0),
             ("movement does not match a reliable temporal rule",),
         )
+
+
+class DisabledActionRecognitionProvider:
+    name = "disabled"
+    available = False
+
+    def recognize(self, features: TemporalFeatures, fast_state: HumanState) -> RecognizedAction:
+        del fast_state
+        return RecognizedAction(ActionType.UNKNOWN, 0.0, features.timestamp, provider=self.name)
+
+    def close(self) -> None:
+        return None

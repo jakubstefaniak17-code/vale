@@ -1,5 +1,8 @@
 # VALE Motion & Perception Lab V0
 
+> W wersji 0.4.0 jedno okno jest Human Understanding Lab V2. Dolny inspector pokazuje
+> observation, action, inference, behavior i event timeline. Funkcje V0/V1 pozostają.
+
 > W wersji 0.3.0 to samo okno działa jako Human Perception Lab V1. Wszystkie funkcje
 > V0 pozostają dostępne, a dodatkowe overlay i skróty opisuje
 > `docs/HUMAN_PERCEPTION.md`.

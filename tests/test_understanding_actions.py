@@ -6,7 +6,10 @@ import pytest
 
 from tests.human_factory import human_observation
 from vale.perception.models import ActivityState, GestureType, HumanState
-from vale.understanding.action_provider import TemporalRuleActionProvider
+from vale.understanding.action_provider import (
+    DisabledActionRecognitionProvider,
+    TemporalRuleActionProvider,
+)
 from vale.understanding.action_recognizer import TemporalActionRecognizer
 from vale.understanding.models import ActionType
 from vale.understanding.temporal_features import TemporalFeatureExtractor
@@ -98,6 +101,14 @@ def test_temporary_occlusion_returns_unknown_without_exception() -> None:
     recognizer = TemporalActionRecognizer(TemporalRuleActionProvider())
     recognizer.update(human_observation(0.0), HumanState(), 0.0)
     assert recognizer.update(None, HumanState(), 0.2).type is ActionType.UNKNOWN
+
+
+def test_disabled_action_provider_preserves_unknown_fallback() -> None:
+    recognizer = TemporalActionRecognizer(DisabledActionRecognitionProvider())
+    recognizer.update(human_observation(0.0), HumanState(), 0.0)
+    result = recognizer.update(human_observation(0.2), HumanState(), 0.2)
+    assert result.type is ActionType.UNKNOWN
+    assert not recognizer.provider.available
 
 
 def test_understanding_layer_has_no_motion_command_reference() -> None:

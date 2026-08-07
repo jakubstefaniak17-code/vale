@@ -36,7 +36,10 @@ from vale.perception.worker import HumanPerceptionWorker
 from vale.telemetry.metrics import calculate_metrics
 from vale.telemetry.recorder import TelemetryRecorder, TelemetrySample
 from vale.ui.motion_lab_window import LiveTuning, MotionLabWindow
-from vale.understanding.action_provider import TemporalRuleActionProvider
+from vale.understanding.action_provider import (
+    DisabledActionRecognitionProvider,
+    TemporalRuleActionProvider,
+)
 from vale.understanding.attention import BehaviorAttentionAdapter
 from vale.understanding.models import UnderstandingSnapshot
 from vale.understanding.routines import RoutineMiner, RoutineStore
@@ -168,8 +171,13 @@ class MotionLab:
             DisabledSemanticVisionProvider(),
             config.understanding.semantic_vision_cooldown_seconds,
         )
+        action_provider = (
+            TemporalRuleActionProvider()
+            if config.understanding.action_provider == "temporal_rules"
+            else DisabledActionRecognitionProvider()
+        )
         understanding_pipeline = UnderstandingPipeline(
-            TemporalRuleActionProvider(),
+            action_provider,
             semantic_worker,
             RoutineMiner(config.understanding.routine_minimum_occurrences, routine_store),
             config.understanding.action_window_seconds,

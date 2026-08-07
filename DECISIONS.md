@@ -1,5 +1,42 @@
 # Dziennik decyzji
 
+## ADR-012: perception i understanding są osobnymi warstwami
+
+V1 mierzy geometrię; V2 interpretuje sekwencje. Observation, Action, Inference i
+Learned Pattern mają jawny poziom oraz źródło. UNKNOWN jest prawidłowym wynikiem.
+
+## ADR-013: lekki temporalny baseline przed siecią neuronową
+
+Pierwszy backend używa znormalizowanych cech szkieletu i reguł temporalnych. Nie
+dodano PyTorch/ONNX bez danych i benchmarku jakości. Provider pozostaje wymienny.
+
+## ADR-014: eventy, epizody i bounded World Model
+
+Stan nie jest historią. Zmiany tworzą deduplikowane eventy, eventy budują epizody,
+a World Model ma okna immediate/recent/session i maksymalnie 512 eventów.
+
+## ADR-015: BehaviorIntent zamiast AI do MotionCommand
+
+Behavior Engine może wybrać IGNORE i uwzględnia cooldown/habituację. Intent trafia
+do Attention; tylko istniejący tracker/planner tworzy bezpieczny MotionCommand.
+
+## ADR-016: local-first, event-driven semantic vision
+
+VLM jest opcjonalny, nie ogląda streamu, działa w osobnym workerze i zwraca
+walidowany schemat. SmolVLM2/Transformers mają Apache 2.0, ale ciężkich zależności
+nie dodano do instalacji domyślnej. Remote AI wymaga przyszłej zgody Product Ownera.
+
+## ADR-017: routines bez online deep learningu
+
+Rutyny powstają ze statystyk zdarzeń/epizodów i mają neutralne nazwy pattern-N.
+SQLite przechowuje tylko metadane; personal dataset jest jawnie opt-in.
+
+## ADR-018: obraz jest ulotny
+
+Nie zapisujemy obrazu. VLM może mieć maksymalnie osiem klatek w RAM. Privacy czyści
+camera, perception, understanding, pending work i ring buffer. Wszystkie pamięci są
+ograniczone.
+
 ## ADR-011: osobny HumanObservation i lokalna percepcja temporalna
 
 - `FaceObservation` pozostaje małym kontraktem V0; ciało opisuje osobny

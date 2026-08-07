@@ -1,5 +1,17 @@
 # Architektura VALE
 
+## Human Understanding Lab V2 (0.4.0)
+
+`Perception V1 → TemporalActionRecognizer → SemanticEventEngine → EpisodeBuilder →`
+`HumanWorldModel → Novelty/SocialSalience/RoutineMiner → BehaviorEngine →`
+`BehaviorAttentionAdapter → AttentionController → HeadTrackingController →`
+`MotionPlanner → MotionCommand`.
+
+Understanding działa w osobnym latest-state workerze 10 Hz. Semantic vision ma
+oddzielny event-driven worker i RAM-only buffer. Eventy, epizody, World Model oraz
+routines mają bounded memory. Błąd dowolnej warstwy poznawczej daje UNKNOWN lub
+IGNORE i nie omija istniejącego planera bezpieczeństwa.
+
 ## Human Perception Lab V1 (0.3.0)
 
 Przepływ:

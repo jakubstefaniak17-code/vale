@@ -13,7 +13,7 @@ from vale.understanding.models import (
     SemanticEventType,
     SemanticHumanEvent,
 )
-from vale.understanding.routines import RoutineMiner
+from vale.understanding.routines import RoutineMiner, RoutineStore
 from vale.understanding.semantic_events import SemanticEventEngine
 
 
@@ -113,3 +113,16 @@ def test_repeated_sequences_create_pattern_but_random_do_not() -> None:
     pattern = miner.observe(routine_episode(3))
     assert pattern is not None and pattern.occurrences == 3
     assert len(miner.patterns) == 1
+
+
+def test_routine_sqlite_round_trip_contains_metadata_only(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    store = RoutineStore(tmp_path / "routines.sqlite")
+    miner = RoutineMiner(minimum_occurrences=2, store=store)
+    miner.observe(routine_episode(0))
+    pattern = miner.observe(routine_episode(1))
+    assert pattern is not None
+    loaded = store.load()
+    assert loaded == (pattern,)
+    assert "image" not in (tmp_path / "routines.sqlite").read_bytes().lower().decode(
+        "latin1", errors="ignore"
+    )

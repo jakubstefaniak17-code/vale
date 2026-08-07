@@ -55,7 +55,7 @@ class UnderstandingPipeline:
         self.behavior = BehaviorEngine()
         self.fusion = SemanticFusion()
         self.routines = routine_miner or RoutineMiner()
-        self._processed_closed = 0
+        self._processed_closed_ids: deque[str] = deque(maxlen=64)
         self._event_times: deque[float] = deque(maxlen=128)
         self._updates = 0
         self._unknown = 0
@@ -73,10 +73,10 @@ class UnderstandingPipeline:
         events = self.events.update(observation, fast_state, action, now)
         self._event_times.extend(event.timestamp for event in events)
         episode = self.episodes.update(events, now)
-        while self._processed_closed < len(self.episodes.closed):
-            closed = tuple(self.episodes.closed)[self._processed_closed]
-            self.routines.observe(closed)
-            self._processed_closed += 1
+        for closed in self.episodes.closed:
+            if closed.episode_id not in self._processed_closed_ids:
+                self.routines.observe(closed)
+                self._processed_closed_ids.append(closed.episode_id)
         novelty = self.novelty.score(action.type, fast_state.motion_salience, events, now)
         social = self.salience.score(action.type, events)
         triggers = {
@@ -165,7 +165,7 @@ class UnderstandingPipeline:
         self.novelty.clear()
         self.behavior.clear()
         self.semantic_worker.clear()
-        self._processed_closed = 0
+        self._processed_closed_ids.clear()
         self._event_times.clear()
         self._updates = 0
         self._unknown = 0
