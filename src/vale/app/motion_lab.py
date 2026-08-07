@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import logging
 import time
+from collections import deque
 from dataclasses import replace
 from pathlib import Path
 
@@ -19,6 +20,20 @@ from vale.hardware.simulator import SimulatorActuator
 from vale.motion.models import FaceObservation, MotionCommand, MotionState, TrackingMode
 from vale.motion.tracking_controller import HeadTrackingController
 from vale.motion.visualizer import MotionVisualizer
+from vale.perception.attention import HumanAttentionSelector
+from vale.perception.models import (
+    AttentionTargetType,
+    HumanAttentionTarget,
+    HumanObservation,
+    HumanState,
+)
+from vale.perception.overlay import (
+    OverlaySettings,
+    draw_human_overlay,
+    draw_mini_skeleton,
+)
+from vale.perception.provider import build_human_pose_provider
+from vale.perception.worker import HumanPerceptionWorker
 from vale.telemetry.metrics import calculate_metrics
 from vale.telemetry.recorder import TelemetryRecorder, TelemetrySample
 from vale.ui.motion_lab_window import LiveTuning, MotionLabWindow
@@ -31,7 +46,7 @@ _LOGGER = logging.getLogger(__name__)
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="VALE Motion & Perception Lab V0")
+    parser = argparse.ArgumentParser(description="VALE Human Perception Lab V1")
     parser.add_argument("--config", type=Path, default=Path("config/default.yaml"))
     parser.add_argument("--camera", type=int)
     parser.add_argument("--video", type=str)
@@ -76,6 +91,7 @@ def _camera_panel(
     detection: FaceDetection | None,
     motion: MotionConfig,
     state: str,
+    show_face: bool = True,
 ) -> np.ndarray:
     if frame is None:
         panel = np.zeros((480, 640, 3), dtype=np.uint8)
@@ -87,7 +103,7 @@ def _camera_panel(
     dx, dy = int(width * motion.dead_zone_x / 2), int(height * motion.dead_zone_y / 2)
     cv2.rectangle(panel, (cx - dx, cy - dy), (cx + dx, cy + dy), (80, 200, 210), 2)
     cv2.drawMarker(panel, (cx, cy), (160, 160, 160), cv2.MARKER_CROSS, 18, 1)
-    if detection is not None:
+    if detection is not None and show_face:
         tx = detection.x + detection.width // 2
         ty = detection.y + detection.height // 2
         cv2.rectangle(
@@ -119,6 +135,14 @@ class MotionLab:
         self.source: int | str = camera_index if video is None else video
         self.detector = build_face_detector(config.vision)
         self.worker = self._new_worker()
+        provider = build_human_pose_provider(config.perception)
+        self.human_worker = HumanPerceptionWorker(
+            provider,
+            config.perception.inference_hz,
+            config.perception.history_seconds,
+            config.perception.lost_timeout_seconds,
+            config.perception.target_switch_margin,
+        )
         self.attention = AttentionController(
             config.attention.stability_delay_seconds,
             config.attention.head_move_threshold,
@@ -130,6 +154,7 @@ class MotionLab:
         self.actuator = SimulatorActuator(config.motion)
         self.face = RobotFaceDisplay(config.face)
         self.gaze = EyeHeadCoordinator(config.attention.eye_head_coordination)
+        self.human_attention = HumanAttentionSelector()
         self.twin = MotionVisualizer(config.motion, width=540, height=500)
         self.window = MotionLabWindow(config.motion)
         self.recorder = TelemetryRecorder(config.telemetry.directory)
@@ -139,6 +164,9 @@ class MotionLab:
         self.emergency = False
         self.privacy = False
         self.last_seen_at: float | None = None
+        self.overlay = OverlaySettings()
+        self._last_human_frame_timestamp = float("-inf")
+        self._camera_times: deque[float] = deque(maxlen=90)
 
     def _new_worker(self) -> CameraVisionWorker:
         camera = CameraSource(
@@ -149,6 +177,7 @@ class MotionLab:
     def run(self) -> None:
         self.actuator.connect()
         self.worker.start()
+        self.human_worker.start()
         previous = time.monotonic()
         last_telemetry = 0.0
         motion = self.actuator.planner.update(self.tracker.desired_pose, 0.02)
@@ -159,7 +188,21 @@ class MotionLab:
                 previous = now
                 snapshot = self.worker.snapshot()
                 detection = None if self.privacy else snapshot.detection
-                observation = self._observation(detection, now)
+                if (
+                    not self.privacy
+                    and snapshot.frame is not None
+                    and snapshot.timestamp > self._last_human_frame_timestamp
+                ):
+                    self.human_worker.submit(snapshot.frame, snapshot.timestamp)
+                    self._last_human_frame_timestamp = snapshot.timestamp
+                    self._camera_times.append(snapshot.timestamp)
+                human_snapshot = self.human_worker.snapshot()
+                human_observation = None if self.privacy else human_snapshot.observation
+                human_state = HumanState() if self.privacy else human_snapshot.state
+                human_target = self.human_attention.select(human_observation, human_state, now)
+                observation = self._attention_observation(
+                    detection, human_target, human_observation, now
+                )
                 if observation is not None:
                     self.last_seen_at = now
                 decision = self.attention.update(observation, now, self.mode)
@@ -184,15 +227,33 @@ class MotionLab:
                 )
                 command = MotionCommand(now, desired.pan_deg, desired.tilt_deg, self.emergency)
                 motion = self.actuator.set_pose(command, dt)
-                gaze = self.gaze.update(error_x, error_y, motion.moving)
-                self.face.update(gaze.x, gaze.y, observation is not None)
+                gaze_x = error_x if human_target is None else human_target.gaze_x
+                gaze_y = error_y if human_target is None else human_target.gaze_y
+                gaze = self.gaze.update(gaze_x, gaze_y, motion.moving)
+                self.face.update(
+                    gaze.x, gaze.y, observation is not None or human_observation is not None
+                )
                 face_frame = self.face.draw(now)
                 twin_frame = self.twin.draw(motion.actual_pose, motion.desired_pose, face_frame)
+                mini = draw_mini_skeleton(human_observation, human_state, 200, 175)
+                twin_frame[10:185, 330:530] = mini
                 panel = _camera_panel(
                     None if self.privacy else snapshot.frame,
                     detection,
                     tuned,
                     decision.state,
+                    self.overlay.face,
+                )
+                attention_xy = None
+                if human_target is not None:
+                    attention_xy = (human_target.gaze_x, human_target.gaze_y)
+                panel = draw_human_overlay(
+                    panel,
+                    human_observation,
+                    human_state,
+                    human_snapshot.events,
+                    self.overlay,
+                    attention_xy,
                 )
                 target_xy = (
                     None
@@ -206,7 +267,16 @@ class MotionLab:
                     self.recorder.recording
                     and now - last_telemetry >= 1.0 / self.config.telemetry.rate_hz
                 ):
-                    sample = self._sample(now, observation, decision.state, motion, tuned)
+                    sample = self._sample(
+                        now,
+                        observation,
+                        decision.state,
+                        motion,
+                        tuned,
+                        human_observation,
+                        human_state,
+                        human_target,
+                    )
                     self.recorder.append(sample)
                     self.samples.append(sample)
                     last_telemetry = now
@@ -221,6 +291,17 @@ class MotionLab:
                     self.recorder.recording,
                     snapshot.camera_active and not self.privacy,
                     self.emergency,
+                    human_state.activity.value,
+                    human_state.gesture.value,
+                    AttentionTargetType.NONE.value
+                    if human_target is None
+                    else human_target.type.value,
+                    replace(human_snapshot.metrics, camera_fps=self._camera_fps()),
+                    (
+                        f"POSE {human_snapshot.provider_name}"
+                        if human_snapshot.provider_available
+                        else "POSE FALLBACK V0"
+                    ),
                 )
                 key = self.window.show(canvas)
                 if self.window.emergency_clicked:
@@ -235,6 +316,7 @@ class MotionLab:
         finally:
             self.recorder.stop()
             self.actuator.close()
+            self.human_worker.close()
             self.worker.close()
             self.window.close()
 
@@ -267,6 +349,26 @@ class MotionLab:
         size = min(1.0, (detection.width * detection.height) / (640.0 * 480.0))
         return replace(obs, face_size_normalized=size, timestamp=now)
 
+    def _attention_observation(
+        self,
+        detection: FaceDetection | None,
+        human_target: HumanAttentionTarget | None,
+        human: HumanObservation | None,
+        now: float,
+    ) -> FaceObservation | None:
+        face = self._observation(detection, now)
+        if face is not None:
+            return face
+        if human_target is None:
+            return None
+        return FaceObservation(
+            human_target.head_x,
+            human_target.head_y,
+            human_target.confidence,
+            0.0 if human is None else human.apparent_scale,
+            now,
+        )
+
     def _sample(
         self,
         now: float,
@@ -274,6 +376,9 @@ class MotionLab:
         attention_state: str,
         motion: MotionState,
         tuned: MotionConfig,
+        human: HumanObservation | None,
+        human_state: HumanState,
+        human_target: HumanAttentionTarget | None,
     ) -> TelemetrySample:
         x = None if observation is None else observation.center_x_normalized
         y = None if observation is None else observation.center_y_normalized
@@ -296,6 +401,20 @@ class MotionLab:
             and y is not None
             and abs(x) <= tuned.dead_zone_x
             and abs(y) <= tuned.dead_zone_y,
+            human is not None,
+            "" if human is None else human.person_id,
+            human_state.activity.value,
+            human_state.gesture.value,
+            None if human is None else human.body_center_x,
+            None if human is None else human.body_center_y,
+            0.0 if human is None else human.apparent_scale,
+            human_state.body_velocity_x,
+            human_state.body_velocity_y,
+            human_state.motion_salience,
+            AttentionTargetType.NONE.value if human_target is None else human_target.type.value,
+            None if human_target is None else human_target.gaze_x,
+            None if human_target is None else human_target.gaze_y,
+            0.0 if human is None else human.confidence,
         )
 
     def _handle_key(self, key: int) -> None:
@@ -323,10 +442,27 @@ class MotionLab:
         elif key == ord("p"):
             self.privacy = not self.privacy
             if self.privacy:
+                self.human_worker.set_enabled(False)
+                self.human_attention.clear()
                 self.worker.close()
             else:
                 self.worker = self._new_worker()
                 self.worker.start()
+                self.human_worker.set_enabled(True)
+        elif key == ord("1"):
+            self.overlay.face = not self.overlay.face
+        elif key == ord("2"):
+            self.overlay.pose = not self.overlay.pose
+        elif key == ord("3"):
+            self.overlay.hands = not self.overlay.hands
+        elif key == ord("4"):
+            self.overlay.events = not self.overlay.events
+
+    def _camera_fps(self) -> float:
+        if len(self._camera_times) < 2:
+            return 0.0
+        duration = self._camera_times[-1] - self._camera_times[0]
+        return 0.0 if duration <= 0.0 else (len(self._camera_times) - 1) / duration
 
 
 def main() -> None:

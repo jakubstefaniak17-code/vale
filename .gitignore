@@ -22,3 +22,7 @@ Thumbs.db
 # Motion Lab records geometry only; session files stay local.
 data/sessions/*.csv
 !data/sessions/.gitkeep
+
+# Downloaded on-device MediaPipe model bundles; setup retrieves official copies.
+models/human/*.task
+artifacts/

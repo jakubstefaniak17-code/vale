@@ -4,6 +4,9 @@ import csv
 from pathlib import Path
 
 from vale.motion.models import FaceObservation
+from vale.perception.activity import ActivityInterpreter
+from vale.perception.history import HumanMotionHistory
+from vale.perception.models import HumanObservation, HumanState
 
 
 def load_target_replay(path: str | Path) -> list[FaceObservation | None]:
@@ -23,3 +26,43 @@ def load_target_replay(path: str | Path) -> list[FaceObservation | None]:
                     )
                 )
     return observations
+
+
+def load_human_geometry_replay(path: str | Path) -> list[HumanObservation | None]:
+    """Load derived body geometry without loading or reconstructing image frames."""
+    observations: list[HumanObservation | None] = []
+    with Path(path).open(newline="", encoding="utf-8") as handle:
+        for row in csv.DictReader(handle):
+            if row.get("person_visible", "").lower() not in {"true", "1"}:
+                observations.append(None)
+                continue
+            center_x = float(row.get("body_center_x") or 0.5)
+            center_y = float(row.get("body_center_y") or 0.5)
+            scale = float(row.get("body_scale") or 0.0)
+            observations.append(
+                HumanObservation(
+                    row.get("person_id") or "replay-person",
+                    float(row["timestamp"]),
+                    float(row.get("pose_confidence") or 0.0),
+                    center_x,
+                    center_y,
+                    scale * 0.6,
+                    scale,
+                    scale,
+                    {},
+                )
+            )
+    return observations
+
+
+def interpret_human_replay(
+    observations: list[HumanObservation | None],
+    history_seconds: float = 2.5,
+) -> list[HumanState]:
+    history = HumanMotionHistory(history_seconds)
+    interpreter = ActivityInterpreter(history)
+    states: list[HumanState] = []
+    for index, observation in enumerate(observations):
+        now = float(index) / 12.0 if observation is None else observation.timestamp
+        states.append(interpreter.update(observation, now))
+    return states

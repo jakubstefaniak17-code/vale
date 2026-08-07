@@ -31,22 +31,28 @@ if not defined PYTHON_CMD (
     exit /b 1
 )
 
-echo [1/4] Uzywam: %PYTHON_CMD%
+echo [1/5] Uzywam: %PYTHON_CMD%
 if not exist ".venv\Scripts\python.exe" (
-    echo [2/4] Tworze lokalne srodowisko .venv...
+    echo [2/5] Tworze lokalne srodowisko .venv...
     %PYTHON_CMD% -m venv .venv
     if errorlevel 1 goto :error
 ) else (
-    echo [2/4] Srodowisko .venv juz istnieje.
+    echo [2/5] Srodowisko .venv juz istnieje.
 )
 
-echo [3/4] Instaluje zaleznosci projektu...
+echo [3/5] Instaluje zaleznosci projektu i lokalnej percepcji...
 ".venv\Scripts\python.exe" -m pip install --upgrade pip
 if errorlevel 1 goto :error
-".venv\Scripts\python.exe" -m pip install -e ".[dev]"
+".venv\Scripts\python.exe" -m pip install -e ".[dev,human]"
 if errorlevel 1 goto :error
 
-echo [4/4] Uruchamiam automatyczny test instalacji...
+echo [4/5] Pobieram oficjalne lokalne modele MediaPipe...
+".venv\Scripts\python.exe" tools\download_human_models.py
+if errorlevel 1 (
+    echo [UWAGA] Nie udalo sie pobrac modeli. Face tracking V0 nadal bedzie dzialal.
+)
+
+echo [5/5] Uruchamiam automatyczny test instalacji...
 ".venv\Scripts\vale-self-test.exe"
 if errorlevel 1 goto :error
 

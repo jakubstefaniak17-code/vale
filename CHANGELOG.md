@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.0 — 2026-08-07
+
+- dodano Human Perception Lab V1 z lokalnym MediaPipe Pose + Hand,
+- dodano `HumanObservation`, sesyjny tracking osoby i ograniczoną historię ruchu,
+- dodano temporalne sit/stand, walking/moving, approach/retreat i sudden movement,
+- dodano raised hands, wave oraz proste pointing,
+- rozszerzono uwagę o face/torso/body/hand z eyes-first/head-second,
+- dodano HumanEvents z deduplikacją, overlay szkieletu i mini-szkielet Digital Twin,
+- rozszerzono telemetrię i replay bez zapisywania obrazu,
+- zachowano niezmieniony `MotionCommand`, Privacy, Emergency Stop i fallback V0,
+- rozszerzono automatyczną weryfikację do 56 testów.
+
 ## 0.2.0 — 2026-08-07
 
 - Jedno okno Motion Lab, mechaniczny digital twin i live tuning.

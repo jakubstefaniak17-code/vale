@@ -1,5 +1,16 @@
 # Roadmap VALE
 
+## Human Perception Lab V1 — DONE programowo
+
+Wersja 0.3.0 dodaje lokalne pose/hands, stabilny track sesyjny, historię czasową,
+aktywności, gesty, HumanEvents, attention oparty na całym człowieku, mini-szkielet,
+telemetrię i replay geometrii. Pozostaje wykonanie scenariuszy na żywo oraz strojenie
+progów na Creative Live!Cam przed zamrożeniem parametrów.
+
+Następny rekomendowany krok: testy eksperymentalne V1, kalibracja progów dla pokoju
+użytkownika, a następnie bezpieczne podłączenie ESP32 i nieobciążonych serw. Mowa,
+LLM, pamięć i osobowość pozostają poza tym etapem.
+
 ## Najbliższy krok po Motion Lab V0
 
 Stanowiskowy prototyp: ESP32, dwa nieobciążone serwa, zewnętrzne 5 V, wspólna masa

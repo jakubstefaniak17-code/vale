@@ -1,5 +1,25 @@
 # Dziennik decyzji
 
+## ADR-011: osobny HumanObservation i lokalna percepcja temporalna
+
+- `FaceObservation` pozostaje małym kontraktem V0; ciało opisuje osobny
+  `HumanObservation` z jawnie rozdzielonymi współrzędnymi normalized image i world.
+- `HumanPoseProvider` jest wymienny. V1 używa lokalnych MediaPipe Tasks 0.10.31:
+  Pose Landmarker Lite oraz Hand Landmarker. Apache 2.0 jest zgodne z projektem
+  proprietary; Ultralytics/YOLO nie zostało dodane.
+- Pose i dłonie działają w osobnym latest-frame workerze. Historia przechowuje
+  2,5 sekundy geometrii, nigdy obrazu.
+- `ActivityInterpreter` używa kątów stawów, prędkości, zmian skali, histerezy,
+  minimalnego czasu i confidence. Stan trwa, event jest emitowany tylko przy zmianie.
+- Zabroniona jest ścieżka AI/CV → serwo. Wszystkie cele przechodzą przez istniejący
+  Attention, tracker, planner i niezmieniony `MotionCommand`.
+- `person_id` jest wyłącznie stabilnym ID tracku w sesji. Nie ma face recognition,
+  embeddings ani identyfikacji biometrycznej.
+- Klatki, zdjęcia i wideo nie są zapisywane ani wysyłane. Telemetria zawiera tylko
+  geometrię pochodną i zdarzenia semantyczne.
+- `SceneUnderstandingProvider` jest tylko przyszłym protokołem i nie należy do pętli
+  sterowania.
+
 ## ADR-008: Motion Lab V0
 
 - Zachowujemy Python/OpenCV; bez silnika 3D i nowego ciężkiego GUI.

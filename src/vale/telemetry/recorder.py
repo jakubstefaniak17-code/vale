@@ -24,6 +24,20 @@ class TelemetrySample:
     pan_acceleration: float
     tilt_acceleration: float
     in_deadzone: bool
+    person_visible: bool = False
+    person_id: str = ""
+    activity_state: str = "UNKNOWN"
+    gesture: str = "NONE"
+    body_center_x: float | None = None
+    body_center_y: float | None = None
+    body_scale: float = 0.0
+    body_velocity_x: float = 0.0
+    body_velocity_y: float = 0.0
+    motion_salience: float = 0.0
+    attention_target: str = "NONE"
+    attention_target_x: float | None = None
+    attention_target_y: float | None = None
+    pose_confidence: float = 0.0
 
 
 class TelemetryRecorder:

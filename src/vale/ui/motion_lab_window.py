@@ -7,6 +7,7 @@ import numpy as np
 
 from vale.common.config import MotionConfig
 from vale.motion.models import MotionState, TrackingMode
+from vale.perception.models import ProviderMetrics
 
 
 @dataclass(frozen=True, slots=True)
@@ -22,7 +23,7 @@ class LiveTuning:
 
 
 class MotionLabWindow:
-    NAME = "VALE Motion & Perception Lab V0"
+    NAME = "VALE Human Perception Lab V1"
 
     def __init__(self, config: MotionConfig) -> None:
         self._defaults = config
@@ -100,7 +101,13 @@ class MotionLabWindow:
         recording: bool,
         camera_active: bool,
         emergency: bool,
+        human_activity: str = "UNKNOWN",
+        gesture: str = "NONE",
+        attention_target: str = "NONE",
+        provider_metrics: ProviderMetrics | None = None,
+        provider_status: str = "POSE OFF",
     ) -> np.ndarray:
+        provider_metrics = provider_metrics or ProviderMetrics()
         canvas = np.zeros((760, 1280, 3), dtype=np.uint8)
         canvas[:] = (20, 23, 28)
         camera_view = cv2.resize(camera, (720, 500))
@@ -113,10 +120,14 @@ class MotionLabWindow:
         color = (80, 220, 100) if camera_active else (80, 80, 230)
         cv2.putText(canvas, camera_label, (25, 70), 0, 0.62, color, 2)
 
-        y = 570
+        y = 558
         target = "--/--" if target_xy is None else f"{target_xy[0]:+.3f}/{target_xy[1]:+.3f}"
         lines = [
             f"MODE {mode.value}    SYSTEM {system_state}    ATTENTION {attention_state}",
+            (
+                f"HUMAN {human_activity}    GESTURE {gesture}    "
+                f"LOOK {attention_target}    {provider_status}"
+            ),
             (
                 f"TARGET {target}    DESIRED "
                 f"{motion.desired_pose.pan_deg:.2f}/{motion.desired_pose.tilt_deg:.2f}"
@@ -129,16 +140,21 @@ class MotionLabWindow:
             (
                 f"ACCEL {motion.acceleration.pan_deg_s2:+.1f}/"
                 f"{motion.acceleration.tilt_deg_s2:+.1f}    "
-                f"RECORDING {'ON' if recording else 'OFF'}"
+                f"CAM {provider_metrics.camera_fps:.1f}  POSE {provider_metrics.pose_fps:.1f} FPS "
+                f"P/H {provider_metrics.pose_latency_ms:.0f}/"
+                f"{provider_metrics.hand_latency_ms:.0f} ms "
+                f"PIPE {provider_metrics.pipeline_latency_ms:.0f} ms "
+                f"DROP {provider_metrics.dropped_frames}  "
+                f"REC {'ON' if recording else 'OFF'}"
             ),
             (
                 "KEYS: V RAW/VALE  R RECORD  S SAVE PROFILE  D DEFAULTS  "
-                "P PRIVACY  E STOP/RESUME  Q QUIT"
+                "P PRIVACY  1 FACE  2 POSE  3 HANDS  4 EVENTS  E STOP  Q QUIT"
             ),
         ]
         for line in lines:
             cv2.putText(canvas, line, (18, y), 0, 0.55, (205, 210, 215), 1, cv2.LINE_AA)
-            y += 34
+            y += 27
         button_color = (30, 30, 210) if not emergency else (20, 20, 130)
         cv2.rectangle(canvas, (1030, 690), (1265, 750), button_color, -1)
         label = "EMERGENCY STOP" if not emergency else "STOPPED - E TO RESUME"

@@ -79,6 +79,39 @@ class TelemetryConfig:
 
 
 @dataclass(frozen=True, slots=True)
+class PerceptionConfig:
+    enabled: bool = True
+    provider: str = "mediapipe_tasks"
+    pose_model_path: str = "models/human/pose_landmarker_lite.task"
+    hand_model_path: str = "models/human/hand_landmarker.task"
+    inference_hz: int = 12
+    maximum_people: int = 2
+    minimum_confidence: float = 0.5
+    history_seconds: float = 2.5
+    lost_timeout_seconds: float = 1.0
+    target_switch_margin: float = 0.18
+    privacy_clear_seconds: float = 0.25
+
+    def validate(self) -> None:
+        if self.provider not in {"mediapipe_tasks", "disabled"}:
+            raise ValueError(f"Unsupported perception.provider: {self.provider}")
+        if self.inference_hz <= 0:
+            raise ValueError("perception.inference_hz must be positive")
+        if self.maximum_people <= 0:
+            raise ValueError("perception.maximum_people must be positive")
+        if not 0.0 <= self.minimum_confidence <= 1.0:
+            raise ValueError("perception.minimum_confidence must be in [0, 1]")
+        if self.history_seconds <= 0.0:
+            raise ValueError("perception.history_seconds must be positive")
+        if self.lost_timeout_seconds < 0.0:
+            raise ValueError("perception.lost_timeout_seconds must not be negative")
+        if self.target_switch_margin < 0.0:
+            raise ValueError("perception.target_switch_margin must not be negative")
+        if self.privacy_clear_seconds < 0.0:
+            raise ValueError("perception.privacy_clear_seconds must not be negative")
+
+
+@dataclass(frozen=True, slots=True)
 class AppConfig:
     simulation: bool
     camera_index: int
@@ -148,6 +181,7 @@ class ValeConfig:
     face: FaceConfig
     attention: AttentionConfig = AttentionConfig()
     telemetry: TelemetryConfig = TelemetryConfig()
+    perception: PerceptionConfig = PerceptionConfig()
 
 
 def _axis(data: dict[str, Any]) -> AxisConfig:
@@ -175,6 +209,8 @@ def load_config(path: str | Path) -> ValeConfig:
     vision = VisionConfig(**vision_raw)
     vision.validate()
 
+    perception = PerceptionConfig(**raw.get("perception", {}))
+    perception.validate()
     return ValeConfig(
         app=AppConfig(**raw["app"]),
         serial=SerialConfig(**raw["serial"]),
@@ -183,4 +219,5 @@ def load_config(path: str | Path) -> ValeConfig:
         face=FaceConfig(**raw["face"]),
         attention=AttentionConfig(**raw.get("attention", {})),
         telemetry=TelemetryConfig(**raw.get("telemetry", {})),
+        perception=perception,
     )

@@ -1,5 +1,30 @@
 # Architektura VALE
 
+## Human Perception Lab V1 (0.3.0)
+
+Przepływ:
+
+`CameraSource → HumanPerceptionWorker → HumanPoseProvider → PersonTracker →`
+`HumanObservation → HumanMotionHistory → ActivityInterpreter → HumanState/HumanEvents →`
+`HumanAttentionSelector → AttentionController → HeadTrackingController → MotionPlanner →`
+`MotionCommand → SimulatorActuator / ESP32`
+
+`CameraVisionWorker` i face tracking V0 działają równolegle. Twarz jest pierwszym
+punktem uwagi, torso lub środek ciała podtrzymuje cel po utracie twarzy, a istotna
+dłoń staje się krótkim celem głównie dla oczu. Percepcja człowieka nie importuje
+aktuatora i nie tworzy `MotionCommand`.
+
+Pakiet `vale.perception` zawiera jawne modele współrzędnych obrazu i świata,
+wymienny provider MediaPipe, tracking sesyjny, ograniczoną historię geometrii,
+interpreter temporalny, event bus, wybór celu uwagi i overlay. Worker przechowuje
+wyłącznie najnowszą klatkę; stara oczekująca klatka jest zastępowana i liczona jako
+dropped frame.
+
+Awaria MediaPipe jest granicą fail-safe: worker raportuje błąd, ale pętla V0 nadal
+używa detektora twarzy. Privacy czyści bieżący track, historię, zdarzenia i pending
+frame. Emergency Stop jest obsługiwany dopiero w warstwie aktuatora/plannera i ma
+absolutny priorytet nad wszystkimi zdarzeniami AI.
+
 ## Motion & Perception Lab V0 (0.2.0)
 
 Przepływ: CameraVisionWorker → detector → FaceObservation → AttentionController →

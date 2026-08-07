@@ -14,6 +14,9 @@ from vale.hardware.simulated import SimulatedHeadController
 from vale.motion.models import FaceObservation, HeadPose
 from vale.motion.tracker import FaceTracker
 from vale.motion.visualizer import MotionVisualizer
+from vale.perception.activity import ActivityInterpreter
+from vale.perception.history import HumanMotionHistory
+from vale.perception.models import HumanObservation, Landmark
 from vale.vision.camera import OfflineCameraSource
 from vale.vision.face_detector import build_face_detector
 
@@ -49,15 +52,11 @@ def run_self_test(config_path: Path) -> list[str]:
     tracker = FaceTracker(config.motion)
     tracking = tracker.update(FaceObservation(0.5, -0.25), 0.0, 0.1)
     if not (
-        config.motion.pan.minimum_deg
-        <= tracking.pose.pan_deg
-        <= config.motion.pan.maximum_deg
+        config.motion.pan.minimum_deg <= tracking.pose.pan_deg <= config.motion.pan.maximum_deg
     ):
         raise RuntimeError("tracker produced an unsafe pan angle")
     if not (
-        config.motion.tilt.minimum_deg
-        <= tracking.pose.tilt_deg
-        <= config.motion.tilt.maximum_deg
+        config.motion.tilt.minimum_deg <= tracking.pose.tilt_deg <= config.motion.tilt.maximum_deg
     ):
         raise RuntimeError("tracker produced an unsafe tilt angle")
     messages.append("safe tracker: OK")
@@ -82,8 +81,7 @@ def run_self_test(config_path: Path) -> list[str]:
     expected_camera_shape = (config.app.frame_height, config.app.frame_width, 3)
     if camera_frame.shape != expected_camera_shape:
         raise RuntimeError(
-            f"offline camera returned {camera_frame.shape}, "
-            f"expected {expected_camera_shape}"
+            f"offline camera returned {camera_frame.shape}, expected {expected_camera_shape}"
         )
     messages.append("offline camera: OK")
 
@@ -100,6 +98,46 @@ def run_self_test(config_path: Path) -> list[str]:
     if not motion_frame.any():
         raise RuntimeError("motion visualizer did not produce a valid frame")
     messages.append("motion visualizer: OK")
+
+    human = HumanObservation(
+        "self-test-person",
+        0.0,
+        1.0,
+        0.5,
+        0.55,
+        0.4,
+        0.8,
+        0.8,
+        {
+            "left_shoulder": Landmark(0.42, 0.25),
+            "right_shoulder": Landmark(0.58, 0.25),
+            "left_hip": Landmark(0.46, 0.52),
+            "right_hip": Landmark(0.54, 0.52),
+            "left_knee": Landmark(0.46, 0.72),
+            "right_knee": Landmark(0.54, 0.72),
+            "left_ankle": Landmark(0.46, 0.94),
+            "right_ankle": Landmark(0.54, 0.94),
+        },
+    )
+    interpreter = ActivityInterpreter(HumanMotionHistory())
+    interpreter.update(human, 0.0)
+    state = interpreter.update(
+        HumanObservation(
+            human.person_id,
+            0.4,
+            human.confidence,
+            human.body_center_x,
+            human.body_center_y,
+            human.body_width,
+            human.body_height,
+            human.apparent_scale,
+            human.landmarks,
+        ),
+        0.4,
+    )
+    if state.activity.value != "STANDING":
+        raise RuntimeError("human activity interpreter did not stabilize standing")
+    messages.append("human perception core: OK")
     return messages
 
 
