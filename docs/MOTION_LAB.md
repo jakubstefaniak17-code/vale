@@ -1,0 +1,48 @@
+# VALE Motion & Perception Lab V0
+
+Motion Lab bada, kiedy ruch głowy wygląda jak uwaga, a nie automatyczne śledzenie
+kamerą. Korzysta z docelowych warstw Vision, Attention, Motion i Actuator.
+
+## Pipeline
+
+`CameraVisionWorker → FaceDetector → FaceObservation → AttentionController →
+HeadTrackingController → MotionCommand → SimulatorActuator → Digital Twin`
+
+Percepcja raportuje położenie twarzy. Attention decyduje, czy warto poruszyć głową.
+Kontroler wyznacza desired pose, a planner realizuje actual pose z limitami prędkości,
+przyspieszenia i mechaniki.
+
+## Instalacja i start na Windows
+
+1. Uruchom `SETUP_VALE.bat`.
+2. Uruchom `SELECT_VALE_CAMERA.bat` i zaakceptuj Creative Live! Cam.
+3. Uruchom `START_VALE_SIMULATION.bat`.
+
+Ręcznie: `.venv\Scripts\vale-motion-lab.exe --camera 1`. Brak kamery nie zamyka
+aplikacji. Obraz ani wideo nie są zapisywane.
+
+Diagnostyka: `.venv\Scripts\python.exe tools\camera_probe.py --max-index 8 --preview`.
+Narzędzie sprawdza DirectShow i Media Foundation oraz podaje indeks, rozdzielczość
+i raportowany FPS. Wybór jest lokalny w `.vale-camera-index`.
+
+## Obsługa
+
+- `V` — RAW / VALE tracking.
+- `R` — start/stop telemetrii CSV.
+- `S` — zapis do `config/profiles/desk.yaml`.
+- `D` — reset parametrów.
+- `P` — privacy: kamera jest faktycznie zwalniana.
+- `E` lub czerwony przycisk — emergency stop / wznowienie.
+- `Q` / `Esc` — zamknięcie i zwolnienie kamery.
+
+Suwaki sterują deadzone X/Y, gain PAN/TILT, smoothing, maksymalną prędkością,
+przyspieszeniem i opóźnieniem powrotu do neutral.
+
+## Telemetria i ograniczenia
+
+CSV w `data/sessions/` zawiera tylko geometrię, stany, desired/actual pose, velocity
+i acceleration. Replay odtwarza sygnał targetu. Metryki obejmują ruchy/min,
+amplitudę, zmiany kierunku, deadzone ratio, błąd, maksima, utraty i jitter score.
+
+Haar nie identyfikuje osoby i może tracić profil. Digital twin jest modelem 2.5D,
+nie CAD. Adapter ESP32 pozostaje bez sprzężenia zwrotnego do czasu budowy mechaniki.

@@ -1,5 +1,14 @@
 # Dziennik decyzji
 
+## ADR-008: Motion Lab V0
+
+- Zachowujemy Python/OpenCV; bez silnika 3D i nowego ciężkiego GUI.
+- Attention oddziela widzenie od decyzji o ruchu.
+- Desired pose należy do trackera, actual pose do Plannera/Actuatora.
+- Simulator i ESP32 używają MotionCommand; Vision nie steruje serwami wprost.
+- Nie zapisujemy obrazu, tylko geometrię. Privacy faktycznie zwalnia kamerę.
+- Nie usunięto zagnieżdżonej kopii repo w `scripts/` bez osobnej zgody.
+
 ## ADR-001: Python 3.12 i pakiet `src`
 
 Wybrano Python 3.12, typowanie i układ `src`, aby ograniczyć przypadkowe importy z katalogu roboczego i ułatwić testowanie.

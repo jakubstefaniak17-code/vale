@@ -36,6 +36,18 @@ motion:
   lost_target_hold_seconds: 1.0
   neutral_return_delay_seconds: 3.0
   neutral_return_speed_deg_per_second: 18.0
+  minimum_meaningful_movement_deg: 0.25
+
+attention:
+  stability_delay_seconds: 0.22
+  head_move_threshold: 0.18
+  head_release_threshold: 0.10
+  minimum_move_interval_seconds: 0.35
+  eye_head_coordination: true
+
+telemetry:
+  directory: data/sessions
+  rate_hz: 20
 
 vision:
   detector: multiview_haar

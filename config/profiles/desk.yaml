@@ -1,0 +1,12 @@
+motion:
+  dead_zone_x: 0.10
+  dead_zone_y: 0.12
+  smoothing_alpha: 0.18
+  maximum_speed_deg_per_second: 45.0
+  maximum_acceleration_deg_per_second2: 110.0
+  neutral_return_delay_seconds: 3.0
+attention:
+  stability_delay_seconds: 0.25
+  head_move_threshold: 0.20
+  head_release_threshold: 0.11
+  minimum_move_interval_seconds: 0.40

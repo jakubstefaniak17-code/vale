@@ -1,5 +1,15 @@
 # Zadania
 
+## Motion Lab V0 — wykonane
+
+- [x] Vision / Attention / Motion / Actuator / Face / UI / Telemetry.
+- [x] RAW/VALE, deadzone, smoothing, histereza i motion limits.
+- [x] Jedno okno, digital twin, eyes-first, blink, stop i privacy.
+- [x] Profile, camera probe, recording, replay, testy i dokumentacja.
+- [ ] Wykonać 9 scenariuszy fizycznie z Creative Live! Cam.
+- [ ] Potwierdzić realne limity i kierunki dwóch serw.
+- [ ] Zdecydować o usunięciu kopii repozytorium z `scripts/`.
+
 ## DONE
 
 - [x] Utworzenie i publikacja repozytorium GitHub.
