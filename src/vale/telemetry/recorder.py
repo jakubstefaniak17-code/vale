@@ -38,6 +38,18 @@ class TelemetrySample:
     attention_target_x: float | None = None
     attention_target_y: float | None = None
     pose_confidence: float = 0.0
+    primary_action: str = "UNKNOWN"
+    action_confidence: float = 0.0
+    semantic_action: str = "UNKNOWN"
+    semantic_confidence: float = 0.0
+    novelty: float = 0.0
+    social_salience: float = 0.0
+    behavior_intent: str = "IGNORE"
+    episode_id: str = ""
+    routine_candidate: str = ""
+    action_inference_latency_ms: float = 0.0
+    semantic_inference_latency_ms: float = 0.0
+    understanding_pipeline_latency_ms: float = 0.0
 
 
 class TelemetryRecorder:

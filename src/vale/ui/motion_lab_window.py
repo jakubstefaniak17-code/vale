@@ -8,6 +8,11 @@ import numpy as np
 from vale.common.config import MotionConfig
 from vale.motion.models import MotionState, TrackingMode
 from vale.perception.models import ProviderMetrics
+from vale.understanding.models import (
+    HumanUnderstandingState,
+    SemanticHumanEvent,
+    UnderstandingMetrics,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -23,7 +28,7 @@ class LiveTuning:
 
 
 class MotionLabWindow:
-    NAME = "VALE Human Perception Lab V1"
+    NAME = "VALE Human Understanding Lab V2"
 
     def __init__(self, config: MotionConfig) -> None:
         self._defaults = config
@@ -106,9 +111,14 @@ class MotionLabWindow:
         attention_target: str = "NONE",
         provider_metrics: ProviderMetrics | None = None,
         provider_status: str = "POSE OFF",
+        understanding: HumanUnderstandingState | None = None,
+        understanding_events: tuple[SemanticHumanEvent, ...] = (),
+        understanding_metrics: UnderstandingMetrics | None = None,
     ) -> np.ndarray:
         provider_metrics = provider_metrics or ProviderMetrics()
-        canvas = np.zeros((760, 1280, 3), dtype=np.uint8)
+        understanding = understanding or HumanUnderstandingState()
+        understanding_metrics = understanding_metrics or UnderstandingMetrics()
+        canvas = np.zeros((900, 1280, 3), dtype=np.uint8)
         canvas[:] = (20, 23, 28)
         camera_view = cv2.resize(camera, (720, 500))
         twin_view = cv2.resize(twin, (540, 500))
@@ -147,18 +157,60 @@ class MotionLabWindow:
                 f"DROP {provider_metrics.dropped_frames}  "
                 f"REC {'ON' if recording else 'OFF'}"
             ),
-            (
-                "KEYS: V RAW/VALE  R RECORD  S SAVE PROFILE  D DEFAULTS  "
-                "P PRIVACY  1 FACE  2 POSE  3 HANDS  4 EVENTS  E STOP  Q QUIT"
-            ),
         ]
         for line in lines:
             cv2.putText(canvas, line, (18, y), 0, 0.55, (205, 210, 215), 1, cv2.LINE_AA)
             y += 27
+
+        cv2.line(canvas, (10, 680), (1270, 680), (65, 72, 82), 1)
+        cv2.putText(canvas, "HUMAN UNDERSTANDING", (18, 707), 0, 0.62, (90, 210, 245), 2)
+        observed = f"{understanding.posture.value} / {understanding.locomotion.value}"
+        semantic = understanding.semantic.action
+        understanding_lines = [
+            f"PERSON {understanding.person_id or '--'}  OBSERVED {observed}",
+            (
+                f"ACTION {understanding.primary_action.type.value}  "
+                f"CONF {understanding.action_confidence:.2f}"
+            ),
+            f"INFERENCE {semantic}  CONF {understanding.semantic.confidence:.2f}",
+            f"NOVELTY {understanding.novelty:.2f}  SOCIAL {understanding.social_salience:.2f}",
+            (
+                f"EPISODE {understanding.current_episode_id or '--'}  "
+                f"ROUTINE {understanding.routine_candidate or '--'}"
+            ),
+            f"BEHAVIOR {understanding.behavior_intent.value}  LOOK {attention_target}",
+            (
+                f"UNDERSTANDING {understanding_metrics.action_latency_ms:.1f} ms  "
+                f"VLM {understanding_metrics.semantic_latency_ms:.1f} ms  "
+                f"UNKNOWN {understanding_metrics.unknown_ratio:.0%}  "
+                f"SUPPRESS {understanding_metrics.reaction_suppression_rate:.0%}"
+            ),
+        ]
+        uy = 733
+        for line in understanding_lines:
+            cv2.putText(canvas, line, (18, uy), 0, 0.46, (205, 215, 225), 1, cv2.LINE_AA)
+            uy += 22
+
+        cv2.putText(canvas, "EVENT TIMELINE", (790, 707), 0, 0.55, (150, 210, 245), 2)
+        ey = 733
+        for event in understanding_events[-6:]:
+            label = f"{event.timestamp:8.1f}  {event.type.value}  {event.confidence:.2f}"
+            cv2.putText(canvas, label, (790, ey), 0, 0.42, (190, 205, 220), 1, cv2.LINE_AA)
+            ey += 21
+
+        cv2.putText(
+            canvas,
+            "KEYS: V RAW/VALE  R RECORD  P PRIVACY  1 FACE  2 POSE  3 HANDS  4 EVENTS  E STOP  Q",
+            (18, 890),
+            0,
+            0.43,
+            (170, 180, 190),
+            1,
+        )
         button_color = (30, 30, 210) if not emergency else (20, 20, 130)
-        cv2.rectangle(canvas, (1030, 690), (1265, 750), button_color, -1)
+        cv2.rectangle(canvas, (1040, 832), (1265, 892), button_color, -1)
         label = "EMERGENCY STOP" if not emergency else "STOPPED - E TO RESUME"
-        cv2.putText(canvas, label, (1043, 727), 0, 0.53, (255, 255, 255), 2)
+        cv2.putText(canvas, label, (1050, 869), 0, 0.50, (255, 255, 255), 2)
         return canvas
 
     def show(self, canvas: np.ndarray) -> int:
@@ -169,5 +221,5 @@ class MotionLabWindow:
         cv2.destroyAllWindows()
 
     def _mouse(self, event: int, x: int, y: int, _flags: int, _param: object) -> None:
-        if event == cv2.EVENT_LBUTTONDOWN and 1030 <= x <= 1265 and 690 <= y <= 750:
+        if event == cv2.EVENT_LBUTTONDOWN and 1040 <= x <= 1265 and 832 <= y <= 892:
             self.emergency_clicked = True

@@ -26,6 +26,19 @@ from vale.perception.models import (
 )
 from vale.perception.overlay import OverlaySettings, draw_human_overlay, draw_mini_skeleton
 from vale.ui.motion_lab_window import MotionLabWindow
+from vale.understanding.models import (
+    ActionType,
+    BehaviorIntent,
+    EvidenceSource,
+    HumanUnderstandingState,
+    Locomotion,
+    Posture,
+    RecognizedAction,
+    SemanticEventType,
+    SemanticHumanEvent,
+    SemanticInference,
+    UnderstandingMetrics,
+)
 
 
 def render(path: Path) -> Path:
@@ -65,6 +78,36 @@ def render(path: Path) -> Path:
         True,
     )
     window = object.__new__(MotionLabWindow)
+    understanding = HumanUnderstandingState(
+        person_id="person-1",
+        timestamp=18.4,
+        posture=Posture.STANDING,
+        locomotion=Locomotion.STATIONARY,
+        primary_action=RecognizedAction(ActionType.WAVING, 0.93),
+        semantic=SemanticInference("SOCIAL_WAVE", 0.88),
+        action_confidence=0.93,
+        novelty=0.91,
+        social_salience=1.0,
+        behavior_intent=BehaviorIntent.ACKNOWLEDGE_WAVE,
+        current_episode_id="episode-0003",
+        routine_candidate="pattern-002",
+    )
+    timeline = (
+        SemanticHumanEvent(
+            12.0, "person-1", SemanticEventType.PERSON_ENTERED, 0.96, (), EvidenceSource.GEOMETRY
+        ),
+        SemanticHumanEvent(
+            15.2,
+            "person-1",
+            SemanticEventType.USER_STOOD_UP,
+            0.88,
+            (),
+            EvidenceSource.TEMPORAL_MODEL,
+        ),
+        SemanticHumanEvent(
+            18.4, "person-1", SemanticEventType.USER_WAVED, 0.93, (), EvidenceSource.TEMPORAL_MODEL
+        ),
+    )
     canvas = window.draw(
         camera,
         twin,
@@ -81,6 +124,17 @@ def render(path: Path) -> Path:
         "RIGHT_HAND",
         ProviderMetrics(12.0, 39.0, 25.0, 66.0, 2, 29.8),
         "POSE mediapipe_tasks",
+        understanding,
+        timeline,
+        UnderstandingMetrics(
+            0.18,
+            0.0,
+            0.42,
+            0.3,
+            unknown_ratio=0.12,
+            reaction_suppression_rate=0.18,
+            routine_candidates=2,
+        ),
     )
     path.parent.mkdir(parents=True, exist_ok=True)
     if not cv2.imwrite(str(path), canvas):
@@ -116,7 +170,7 @@ def main() -> None:
     parser.add_argument(
         "--output",
         type=Path,
-        default=Path("artifacts/human-perception-lab-v1.png"),
+        default=Path("artifacts/human-understanding-lab-v2.png"),
     )
     args = parser.parse_args()
     print(render(args.output))

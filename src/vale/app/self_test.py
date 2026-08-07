@@ -17,6 +17,10 @@ from vale.motion.visualizer import MotionVisualizer
 from vale.perception.activity import ActivityInterpreter
 from vale.perception.history import HumanMotionHistory
 from vale.perception.models import HumanObservation, Landmark
+from vale.understanding.action_provider import TemporalRuleActionProvider
+from vale.understanding.models import ActionType
+from vale.understanding.semantic_vision import DisabledSemanticVisionProvider, SemanticVisionWorker
+from vale.understanding.worker import UnderstandingPipeline
 from vale.vision.camera import OfflineCameraSource
 from vale.vision.face_detector import build_face_detector
 
@@ -138,6 +142,16 @@ def run_self_test(config_path: Path) -> list[str]:
     if state.activity.value != "STANDING":
         raise RuntimeError("human activity interpreter did not stabilize standing")
     messages.append("human perception core: OK")
+    understanding = UnderstandingPipeline(
+        TemporalRuleActionProvider(),
+        SemanticVisionWorker(DisabledSemanticVisionProvider()),
+    )
+    understanding.update(human, state, 0.0)
+    cognitive = understanding.update(human, state, 0.4)
+    understanding.close()
+    if cognitive.state.primary_action.type not in {ActionType.IDLE, ActionType.UNKNOWN}:
+        raise RuntimeError("human understanding core returned an invalid baseline action")
+    messages.append("human understanding core: OK")
     return messages
 
 

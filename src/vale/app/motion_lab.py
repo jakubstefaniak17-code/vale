@@ -20,7 +20,6 @@ from vale.hardware.simulator import SimulatorActuator
 from vale.motion.models import FaceObservation, MotionCommand, MotionState, TrackingMode
 from vale.motion.tracking_controller import HeadTrackingController
 from vale.motion.visualizer import MotionVisualizer
-from vale.perception.attention import HumanAttentionSelector
 from vale.perception.models import (
     AttentionTargetType,
     HumanAttentionTarget,
@@ -37,6 +36,18 @@ from vale.perception.worker import HumanPerceptionWorker
 from vale.telemetry.metrics import calculate_metrics
 from vale.telemetry.recorder import TelemetryRecorder, TelemetrySample
 from vale.ui.motion_lab_window import LiveTuning, MotionLabWindow
+from vale.understanding.action_provider import (
+    DisabledActionRecognitionProvider,
+    TemporalRuleActionProvider,
+)
+from vale.understanding.attention import BehaviorAttentionAdapter
+from vale.understanding.models import UnderstandingSnapshot
+from vale.understanding.routines import RoutineMiner, RoutineStore
+from vale.understanding.semantic_vision import (
+    DisabledSemanticVisionProvider,
+    SemanticVisionWorker,
+)
+from vale.understanding.worker import HumanUnderstandingWorker, UnderstandingPipeline
 from vale.vision.camera import CameraSource
 from vale.vision.camera_selection import read_camera_index
 from vale.vision.face_detector import FaceDetection, build_face_detector
@@ -46,7 +57,7 @@ _LOGGER = logging.getLogger(__name__)
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="VALE Human Perception Lab V1")
+    parser = argparse.ArgumentParser(description="VALE Human Understanding Lab V2")
     parser.add_argument("--config", type=Path, default=Path("config/default.yaml"))
     parser.add_argument("--camera", type=int)
     parser.add_argument("--video", type=str)
@@ -154,7 +165,26 @@ class MotionLab:
         self.actuator = SimulatorActuator(config.motion)
         self.face = RobotFaceDisplay(config.face)
         self.gaze = EyeHeadCoordinator(config.attention.eye_head_coordination)
-        self.human_attention = HumanAttentionSelector()
+        self.human_attention = BehaviorAttentionAdapter()
+        routine_store = RoutineStore(config.understanding.routine_database_path)
+        semantic_worker = SemanticVisionWorker(
+            DisabledSemanticVisionProvider(),
+            config.understanding.semantic_vision_cooldown_seconds,
+        )
+        action_provider = (
+            TemporalRuleActionProvider()
+            if config.understanding.action_provider == "temporal_rules"
+            else DisabledActionRecognitionProvider()
+        )
+        understanding_pipeline = UnderstandingPipeline(
+            action_provider,
+            semantic_worker,
+            RoutineMiner(config.understanding.routine_minimum_occurrences, routine_store),
+            config.understanding.action_window_seconds,
+        )
+        self.understanding_worker = HumanUnderstandingWorker(
+            understanding_pipeline, config.understanding.inference_hz
+        )
         self.twin = MotionVisualizer(config.motion, width=540, height=500)
         self.window = MotionLabWindow(config.motion)
         self.recorder = TelemetryRecorder(config.telemetry.directory)
@@ -166,6 +196,7 @@ class MotionLab:
         self.last_seen_at: float | None = None
         self.overlay = OverlaySettings()
         self._last_human_frame_timestamp = float("-inf")
+        self._last_understanding_timestamp = float("-inf")
         self._camera_times: deque[float] = deque(maxlen=90)
 
     def _new_worker(self) -> CameraVisionWorker:
@@ -178,6 +209,8 @@ class MotionLab:
         self.actuator.connect()
         self.worker.start()
         self.human_worker.start()
+        self.understanding_worker.start()
+        self.understanding_worker.set_enabled(self.config.understanding.enabled)
         previous = time.monotonic()
         last_telemetry = 0.0
         motion = self.actuator.planner.update(self.tracker.desired_pose, 0.02)
@@ -199,7 +232,31 @@ class MotionLab:
                 human_snapshot = self.human_worker.snapshot()
                 human_observation = None if self.privacy else human_snapshot.observation
                 human_state = HumanState() if self.privacy else human_snapshot.state
-                human_target = self.human_attention.select(human_observation, human_state, now)
+                if (
+                    not self.privacy
+                    and human_snapshot.timestamp > self._last_understanding_timestamp
+                ):
+                    self.understanding_worker.submit(
+                        human_observation,
+                        human_state,
+                        now,
+                        self.emergency,
+                        snapshot.frame
+                        if self.config.understanding.semantic_vision_enabled
+                        else None,
+                    )
+                    self._last_understanding_timestamp = human_snapshot.timestamp
+                understanding_snapshot = (
+                    UnderstandingSnapshot()
+                    if self.privacy
+                    else self.understanding_worker.snapshot()
+                )
+                human_target = self.human_attention.select(
+                    human_observation,
+                    human_state,
+                    understanding_snapshot.state.behavior_intent,
+                    now,
+                )
                 observation = self._attention_observation(
                     detection, human_target, human_observation, now
                 )
@@ -276,6 +333,7 @@ class MotionLab:
                         human_observation,
                         human_state,
                         human_target,
+                        understanding_snapshot,
                     )
                     self.recorder.append(sample)
                     self.samples.append(sample)
@@ -302,6 +360,9 @@ class MotionLab:
                         if human_snapshot.provider_available
                         else "POSE FALLBACK V0"
                     ),
+                    understanding_snapshot.state,
+                    understanding_snapshot.events,
+                    understanding_snapshot.metrics,
                 )
                 key = self.window.show(canvas)
                 if self.window.emergency_clicked:
@@ -317,6 +378,7 @@ class MotionLab:
             self.recorder.stop()
             self.actuator.close()
             self.human_worker.close()
+            self.understanding_worker.close()
             self.worker.close()
             self.window.close()
 
@@ -379,6 +441,7 @@ class MotionLab:
         human: HumanObservation | None,
         human_state: HumanState,
         human_target: HumanAttentionTarget | None,
+        understanding: UnderstandingSnapshot,
     ) -> TelemetrySample:
         x = None if observation is None else observation.center_x_normalized
         y = None if observation is None else observation.center_y_normalized
@@ -415,6 +478,18 @@ class MotionLab:
             None if human_target is None else human_target.gaze_x,
             None if human_target is None else human_target.gaze_y,
             0.0 if human is None else human.confidence,
+            understanding.state.primary_action.type.value,
+            understanding.state.action_confidence,
+            understanding.state.semantic.action,
+            understanding.state.semantic.confidence,
+            understanding.state.novelty,
+            understanding.state.social_salience,
+            understanding.state.behavior_intent.value,
+            understanding.state.current_episode_id,
+            understanding.state.routine_candidate,
+            understanding.metrics.action_latency_ms,
+            understanding.metrics.semantic_latency_ms,
+            understanding.metrics.pipeline_latency_ms,
         )
 
     def _handle_key(self, key: int) -> None:
@@ -443,12 +518,14 @@ class MotionLab:
             self.privacy = not self.privacy
             if self.privacy:
                 self.human_worker.set_enabled(False)
+                self.understanding_worker.set_enabled(False)
                 self.human_attention.clear()
                 self.worker.close()
             else:
                 self.worker = self._new_worker()
                 self.worker.start()
                 self.human_worker.set_enabled(True)
+                self.understanding_worker.set_enabled(self.config.understanding.enabled)
         elif key == ord("1"):
             self.overlay.face = not self.overlay.face
         elif key == ord("2"):

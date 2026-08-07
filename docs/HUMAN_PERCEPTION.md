@@ -18,6 +18,11 @@ dotychczasowy face tracking pozostaje aktywny.
 
 ## Model danych i prywatność
 
+V2 nie zmienia kontraktu `HumanObservation` V1. Warstwa `vale.understanding`
+otrzymuje jego sekwencje i stan szybkiego interpretera, ale nie przesuwa stabilnego
+MediaPipe/tracking code. Brak action provider lub understanding nadal pozostawia
+działający Human Perception Lab V1.
+
 `HumanObservation` przechowuje jawne normalized image coordinates oraz osobny zbiór
 world coordinates. `person_id` identyfikuje track w jednej sesji, nigdy osobę.
 Telemetria przechowuje środek i skalę ciała, prędkość, stan, gest, salience i cel uwagi.

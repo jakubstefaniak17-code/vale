@@ -112,6 +112,38 @@ class PerceptionConfig:
 
 
 @dataclass(frozen=True, slots=True)
+class UnderstandingConfig:
+    enabled: bool = True
+    action_provider: str = "temporal_rules"
+    inference_hz: int = 10
+    action_window_seconds: float = 3.0
+    event_cooldown_seconds: float = 1.0
+    reaction_cooldown_seconds: float = 1.5
+    immediate_window_seconds: float = 8.0
+    recent_window_seconds: float = 300.0
+    maximum_session_events: int = 512
+    routine_minimum_occurrences: int = 3
+    routine_database_path: str = "data/understanding/routines.sqlite"
+    semantic_vision_enabled: bool = False
+    semantic_vision_provider: str = "disabled"
+    semantic_vision_cooldown_seconds: float = 5.0
+    dataset_mode_enabled: bool = False
+
+    def validate(self) -> None:
+        if self.action_provider not in {"temporal_rules", "disabled"}:
+            raise ValueError(f"Unsupported understanding.action_provider: {self.action_provider}")
+        if self.semantic_vision_provider not in {"disabled", "local_callable"}:
+            raise ValueError(
+                "Unsupported understanding.semantic_vision_provider: "
+                f"{self.semantic_vision_provider}"
+            )
+        if self.inference_hz <= 0 or not 1.0 <= self.action_window_seconds <= 5.0:
+            raise ValueError("understanding rate/window is outside the supported range")
+        if self.routine_minimum_occurrences < 2:
+            raise ValueError("understanding.routine_minimum_occurrences must be at least 2")
+
+
+@dataclass(frozen=True, slots=True)
 class AppConfig:
     simulation: bool
     camera_index: int
@@ -182,6 +214,7 @@ class ValeConfig:
     attention: AttentionConfig = AttentionConfig()
     telemetry: TelemetryConfig = TelemetryConfig()
     perception: PerceptionConfig = PerceptionConfig()
+    understanding: UnderstandingConfig = UnderstandingConfig()
 
 
 def _axis(data: dict[str, Any]) -> AxisConfig:
@@ -211,6 +244,8 @@ def load_config(path: str | Path) -> ValeConfig:
 
     perception = PerceptionConfig(**raw.get("perception", {}))
     perception.validate()
+    understanding = UnderstandingConfig(**raw.get("understanding", {}))
+    understanding.validate()
     return ValeConfig(
         app=AppConfig(**raw["app"]),
         serial=SerialConfig(**raw["serial"]),
@@ -220,4 +255,5 @@ def load_config(path: str | Path) -> ValeConfig:
         attention=AttentionConfig(**raw.get("attention", {})),
         telemetry=TelemetryConfig(**raw.get("telemetry", {})),
         perception=perception,
+        understanding=understanding,
     )

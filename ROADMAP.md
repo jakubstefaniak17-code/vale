@@ -1,5 +1,16 @@
 # Roadmap VALE
 
+## Human Understanding Lab V2 — DONE programowo
+
+Wersja 0.4.0 zawiera action recognition, semantic events, episodes, World Model,
+novelty, social salience, Behavior Engine, habituację, routine candidates, SQLite,
+semantic vision abstraction, fusion, replay i inspector GUI. Pozostaje stanowiskowy
+test akceptacyjny i strojenie progów na żywo.
+
+Rekomendacja dla V3: najpierw zebrać jawnie oznaczone sekwencje geometrii oraz
+porównać reguły z małym modelem ONNX. Następnie można dodać lokalny semantic
+reasoning nad World Model, bez streamowania obrazu i bez sterowania serwami.
+
 ## Human Perception Lab V1 — DONE programowo
 
 Wersja 0.3.0 dodaje lokalne pose/hands, stabilny track sesyjny, historię czasową,

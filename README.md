@@ -1,4 +1,13 @@
-# VALE — Human Perception Lab / robot biurkowy
+# VALE — Human Understanding Lab / robot biurkowy
+
+Wersja `0.4.0` dodaje temporalne rozpoznawanie czynności, zdarzenia semantyczne,
+epizody, ograniczony World Model, novelty/social salience, routine candidates oraz
+selektywny Behavior Engine. GUI rozdziela OBSERVATION, ACTION i INFERENCE. Zwykły
+ruch przy biurku najczęściej kończy się prawidłową decyzją `IGNORE`.
+
+V2 zachowuje całą percepcję V1 i bezpieczny motion pipeline. Action recognition,
+World Model i routines działają lokalnie. VLM jest opcjonalny, event-driven i
+domyślnie wyłączony. Dokumentacja: `docs/HUMAN_UNDERSTANDING.md`.
 
 Wersja `0.3.0` rozszerza działający Motion Lab V0 o lokalną percepcję całego człowieka.
 MediaPipe Pose + Hand Landmarker wykrywa szkielet, dłonie i względny ruch ciała, a

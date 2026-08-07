@@ -1,5 +1,18 @@
 # Zadania
 
+## Human Understanding Lab V2 — wykonane programowo
+
+- [x] Observation/Action/Inference/Pattern z jawnym źródłem dowodu.
+- [x] TemporalFeatureExtractor i wymienny ActionRecognitionProvider.
+- [x] Semantic events, deduplikacja, EpisodeBuilder i bounded World Model.
+- [x] Novelty, social salience, BehaviorIntent, cooldown i habituacja.
+- [x] Integracja BehaviorIntent → Attention bez bezpośredniego MotionCommand.
+- [x] RoutineMiner, metadata-only SQLite i opt-in personal action dataset.
+- [x] Event-driven SemanticVisionProvider, RAM buffer, schema validation i fusion.
+- [x] GUI inspector, timeline, telemetria V2, replay V2, benchmark i dokumentacja.
+- [ ] Wykonać wszystkie scenariusze `HUMAN_UNDERSTANDING_EXPERIMENTS.md` na żywo.
+- [ ] Zdecydować po testach, czy V3 potrzebuje małego ONNX action modelu.
+
 ## Human Perception Lab V1 — wykonane programowo
 
 - [x] Wymienny `HumanPoseProvider` i lokalny MediaPipe Pose + Hand.
