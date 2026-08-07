@@ -1,2 +1,2 @@
 @echo off
-call "%~dp0scripts\run_simulation.bat"
+call "%~dp0scripts\run_motion_lab.bat"

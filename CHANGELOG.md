@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0 — 2026-08-07
+
+- Jedno okno Motion Lab, mechaniczny digital twin i live tuning.
+- RAW/VALE, attention, histereza, stability delay i lost-target hold.
+- Desired/actual pose, velocity/acceleration limits i emergency stop.
+- Eyes-first/head-second, camera probe, profile, CSV, replay i metryki.
+
 ## 0.1.2 — 2026-08-04
 
 - zastąpiono pojedynczy frontalny detektor lekkim detektorem wielokierunkowym,

@@ -1,5 +1,12 @@
 # Architektura VALE
 
+## Motion & Perception Lab V0 (0.2.0)
+
+Przepływ: CameraVisionWorker → detector → FaceObservation → AttentionController →
+HeadTrackingController → MotionCommand → Actuator. Simulator i przyszły ESP32
+implementują ten sam kontrakt. MotionPlanner jest właścicielem actual pose i wymusza
+velocity, acceleration oraz software limits. Kamera/detekcja pracują poza pętlą UI.
+
 ## Zasady
 
 Aplikacja komputerowa jest źródłem decyzji wysokiego poziomu, a ESP32 jest bezpiecznym wykonawcą ruchu. Warstwa sprzętowa jest wymienna. Ten sam orkiestrator może sterować kontrolerem szeregowym albo symulatorem.

@@ -1,5 +1,11 @@
 # Roadmap VALE
 
+## Najbliższy krok po Motion Lab V0
+
+Stanowiskowy prototyp: ESP32, dwa nieobciążone serwa, zewnętrzne 5 V, wspólna masa
+i wąskie zakresy. Wysłać te same MotionCommand, sprawdzić neutral, znaki osi,
+opóźnienie serial i fizyczny wyłącznik zasilania, dopiero potem dołączyć głowę.
+
 ## M0 — fundament repozytorium — DONE
 
 Struktura pakietu, konfiguracja, logowanie, testy, CI, dokumentacja i uruchamianie na Windows bez terminala.

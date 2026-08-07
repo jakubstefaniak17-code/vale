@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vale-robot"
-version = "0.1.2"
-description = "VALE desktop robot MVP: vision, face tracking, animated face and ESP32 servo control."
+version = "0.2.0"
+description = "VALE Motion & Perception Lab: behavioral attention and pan/tilt digital twin."
 readme = "README.md"
 requires-python = ">=3.12"
 license = { text = "Proprietary" }
@@ -23,6 +23,7 @@ dev = [
   "pytest-cov>=5,<7",
   "ruff>=0.6,<1",
   "mypy>=1.11,<2",
+  "types-PyYAML>=6.0,<7",
 ]
 
 [project.scripts]
@@ -30,6 +31,7 @@ vale = "vale.app.main:main"
 vale-calibrate = "vale.app.calibrate:main"
 vale-self-test = "vale.app.self_test:main"
 vale-camera-select = "vale.app.camera_select:main"
+vale-motion-lab = "vale.app.motion_lab:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

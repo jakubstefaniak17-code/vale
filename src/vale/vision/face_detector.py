@@ -88,7 +88,7 @@ class HaarFaceDetector:
 
     def __init__(self, config: VisionConfig) -> None:
         self._config = config
-        cascade_path = cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
+        cascade_path = cv2.data.haarcascades + "haarcascade_frontalface_default.xml"  # type: ignore[attr-defined]
         self._cascade = cv2.CascadeClassifier(cascade_path)
         if self._cascade.empty():
             raise RuntimeError("OpenCV frontal Haar cascade could not be loaded")
@@ -112,7 +112,7 @@ class HaarFaceDetector:
             minNeighbors=min_neighbors,
             minSize=(self._config.minimum_face_size_px, self._config.minimum_face_size_px),
         )
-        return [tuple(int(value) for value in face) for face in faces]
+        return [(int(face[0]), int(face[1]), int(face[2]), int(face[3])) for face in faces]
 
     @staticmethod
     def _largest_detection(
@@ -143,12 +143,12 @@ class MultiViewHaarFaceDetector(HaarFaceDetector):
 
     def __init__(self, config: VisionConfig) -> None:
         super().__init__(config)
-        alternate_path = cv2.data.haarcascades + "haarcascade_frontalface_alt2.xml"
+        alternate_path = cv2.data.haarcascades + "haarcascade_frontalface_alt2.xml"  # type: ignore[attr-defined]
         self._alternate_frontal_cascade = cv2.CascadeClassifier(alternate_path)
         if self._alternate_frontal_cascade.empty():
             raise RuntimeError("OpenCV alternate frontal Haar cascade could not be loaded")
 
-        profile_path = cv2.data.haarcascades + "haarcascade_profileface.xml"
+        profile_path = cv2.data.haarcascades + "haarcascade_profileface.xml"  # type: ignore[attr-defined]
         self._profile_cascade = cv2.CascadeClassifier(profile_path)
         if self._profile_cascade.empty():
             raise RuntimeError("OpenCV profile Haar cascade could not be loaded")

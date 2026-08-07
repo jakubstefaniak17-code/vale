@@ -1,0 +1,15 @@
+from __future__ import annotations
+
+from enum import StrEnum
+
+
+class SystemState(StrEnum):
+    STARTING = "STARTING"
+    IDLE = "IDLE"
+    TARGET_DETECTED = "TARGET_DETECTED"
+    TRACKING = "TRACKING"
+    TARGET_LOST = "TARGET_LOST"
+    RETURNING_TO_NEUTRAL = "RETURNING_TO_NEUTRAL"
+    CAMERA_ERROR = "CAMERA_ERROR"
+    PRIVACY = "PRIVACY"
+    EMERGENCY_STOP = "EMERGENCY_STOP"

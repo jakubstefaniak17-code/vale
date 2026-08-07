@@ -1,6 +1,7 @@
 __pycache__/
 *.py[cod]
 .pytest_cache/
+.pytest-*/
 .mypy_cache/
 .ruff_cache/
 .coverage
@@ -17,3 +18,7 @@ Thumbs.db
 
 # Local hardware selection
 .vale-camera-index
+
+# Motion Lab records geometry only; session files stay local.
+data/sessions/*.csv
+!data/sessions/.gitkeep

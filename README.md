@@ -1,4 +1,8 @@
-# VALE — fizyczny asystent AI z osobowością
+# VALE — Motion & Perception Lab / robot biurkowy
+
+Wersja `0.2.0` dodaje jedno okno z kamerą, diagnostyką twarzy, attention,
+digital twin PAN/TILT, eyes-first/head-second, RAW/VALE, live tuning i telemetrią.
+Uruchom `START_VALE_SIMULATION.bat`; instrukcja jest w `docs/MOTION_LAB.md`.
 
 VALE 0.1.2 to działający MVP warstwy ruchu i obrazu robota biurkowego: kamera USB, wielokierunkowe wykrywanie twarzy, bezpieczne wyznaczanie pan/tilt, płynne sterowanie, ESP32 przez USB, tryb symulacji oraz animowana twarz z kierunkiem spojrzenia i mruganiem.
 

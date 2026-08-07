@@ -36,6 +36,7 @@ class MotionConfig:
     lost_target_hold_seconds: float
     neutral_return_delay_seconds: float
     neutral_return_speed_deg_per_second: float
+    minimum_meaningful_movement_deg: float = 0.25
 
     def validate(self) -> None:
         self.pan.validate("pan")
@@ -58,6 +59,23 @@ class MotionConfig:
             raise ValueError("neutral_return_delay_seconds must not be negative")
         if self.neutral_return_speed_deg_per_second <= 0:
             raise ValueError("neutral_return_speed_deg_per_second must be positive")
+        if self.minimum_meaningful_movement_deg < 0:
+            raise ValueError("minimum_meaningful_movement_deg must not be negative")
+
+
+@dataclass(frozen=True, slots=True)
+class AttentionConfig:
+    stability_delay_seconds: float = 0.22
+    head_move_threshold: float = 0.18
+    head_release_threshold: float = 0.10
+    minimum_move_interval_seconds: float = 0.35
+    eye_head_coordination: bool = True
+
+
+@dataclass(frozen=True, slots=True)
+class TelemetryConfig:
+    directory: str = "data/sessions"
+    rate_hz: int = 20
 
 
 @dataclass(frozen=True, slots=True)
@@ -128,6 +146,8 @@ class ValeConfig:
     motion: MotionConfig
     vision: VisionConfig
     face: FaceConfig
+    attention: AttentionConfig = AttentionConfig()
+    telemetry: TelemetryConfig = TelemetryConfig()
 
 
 def _axis(data: dict[str, Any]) -> AxisConfig:
@@ -161,4 +181,6 @@ def load_config(path: str | Path) -> ValeConfig:
         motion=motion,
         vision=vision,
         face=FaceConfig(**raw["face"]),
+        attention=AttentionConfig(**raw.get("attention", {})),
+        telemetry=TelemetryConfig(**raw.get("telemetry", {})),
     )
