@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-
 DEFAULT_CAMERA_SELECTION_PATH = Path(".vale-camera-index")
 
 

@@ -15,7 +15,6 @@ from vale.vision.camera_selection import (
     save_camera_index,
 )
 
-
 _WINDOW_NAME = "VALE Camera Selector"
 
 
