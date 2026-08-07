@@ -103,6 +103,24 @@ def replay_understanding(path: str | Path) -> list[UnderstandingSnapshot]:
     return snapshots
 
 
+def load_scene_metadata_replay(path: str | Path) -> list[dict[str, str | int]]:
+    """Load scene counters/events from CSV without reconstructing pixels or identities."""
+    snapshots: list[dict[str, str | int]] = []
+    with Path(path).open(newline="", encoding="utf-8") as handle:
+        for row in csv.DictReader(handle):
+            snapshots.append(
+                {
+                    "object_count": int(row.get("scene_object_count") or 0),
+                    "relation_count": int(row.get("scene_relation_count") or 0),
+                    "interaction": row.get("scene_interaction") or "",
+                    "pointing_target": row.get("pointing_target") or "",
+                    "expression_cue": row.get("expression_cue") or "",
+                    "change": row.get("scene_change") or "",
+                }
+            )
+    return snapshots
+
+
 def _enum_or_default(enum_type, value: str, default):  # type: ignore[no-untyped-def]
     try:
         return enum_type(value)

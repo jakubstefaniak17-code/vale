@@ -228,6 +228,9 @@ class AttentionTargetType(StrEnum):
     LEFT_HAND = "LEFT_HAND"
     RIGHT_HAND = "RIGHT_HAND"
     BODY_MOVEMENT = "BODY_MOVEMENT"
+    OBJECT = "OBJECT"
+    POINTING_TARGET = "POINTING_TARGET"
+    ZONE = "ZONE"
 
 
 @dataclass(frozen=True, slots=True)

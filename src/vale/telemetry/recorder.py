@@ -50,6 +50,12 @@ class TelemetrySample:
     action_inference_latency_ms: float = 0.0
     semantic_inference_latency_ms: float = 0.0
     understanding_pipeline_latency_ms: float = 0.0
+    scene_object_count: int = 0
+    scene_relation_count: int = 0
+    scene_interaction: str = ""
+    pointing_target: str = ""
+    expression_cue: str = ""
+    scene_change: str = ""
 
 
 class TelemetryRecorder:

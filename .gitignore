@@ -25,7 +25,13 @@ data/sessions/*.csv
 data/understanding/*.sqlite
 data/understanding/*.sqlite-*
 data/understanding/*.jsonl
+data/scene/*.sqlite
+data/scene/*.sqlite-*
 
 # Downloaded on-device MediaPipe model bundles; setup retrieves official copies.
 models/human/*.task
+models/scene/*.task
+models/scene/*.tflite
+models/scene/*.safetensors
+models/scene/*.bin
 artifacts/

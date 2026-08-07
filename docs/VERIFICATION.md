@@ -1,5 +1,14 @@
 # Weryfikacja VALE 0.1.2
 
+## Scene & World Understanding V3
+
+Automatyczna bramka obejmuje 115 testów, Ruff i mypy strict. Testy V3 sprawdzają
+stabilność ID, graf, depth fallback, strefy, interakcje, wskazywanie, facial cues,
+SQLite bez obrazów, privacy clear, model budgets oraz brak bezpośredniej komendy ruchu.
+
+Po instalacji modeli wykonaj procedurę kamerową z `docs/SCENE_EXPERIMENTS.md`.
+Brak modelu sceny jest obsługiwanym fallbackiem i nie może zepsuć V2.
+
 Data przeglądu: 2026-08-04.
 
 ## Wykonane kontrole

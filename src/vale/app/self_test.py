@@ -17,6 +17,8 @@ from vale.motion.visualizer import MotionVisualizer
 from vale.perception.activity import ActivityInterpreter
 from vale.perception.history import HumanMotionHistory
 from vale.perception.models import HumanObservation, Landmark
+from vale.scene.pipeline import SceneUnderstandingPipeline
+from vale.scene.providers import ApproximateRelativeDepthProvider, DisabledObjectDetector
 from vale.understanding.action_provider import TemporalRuleActionProvider
 from vale.understanding.models import ActionType
 from vale.understanding.semantic_vision import DisabledSemanticVisionProvider, SemanticVisionWorker
@@ -152,6 +154,16 @@ def run_self_test(config_path: Path) -> list[str]:
     if cognitive.state.primary_action.type not in {ActionType.IDLE, ActionType.UNKNOWN}:
         raise RuntimeError("human understanding core returned an invalid baseline action")
     messages.append("human understanding core: OK")
+    scene = SceneUnderstandingPipeline(
+        DisabledObjectDetector(),
+        ApproximateRelativeDepthProvider(),
+    )
+    scene_snapshot = scene.update(blank, 1.0, human)
+    private_snapshot = scene.update(blank, 1.1, human, privacy=True)
+    scene.close()
+    if scene_snapshot.objects or not private_snapshot.privacy_active:
+        raise RuntimeError("scene fallback/privacy core returned an invalid state")
+    messages.append("scene understanding core: OK")
     return messages
 
 

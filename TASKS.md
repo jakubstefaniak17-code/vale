@@ -1,5 +1,13 @@
 # Zadania
 
+## V3 — ukończone
+
+- [x] Scene World Model, ObjectTracker, SceneGraph i SQLite metadata memory
+- [x] H-OI, pointing ray, scene changes, zones i room scan
+- [x] facial cues z temporal smoothing bez inferencji emocji
+- [x] model scheduler/manager oraz opcjonalne providery
+- [x] GUI/overlay, testy syntetyczne, dokumentacja i przegląd licencji
+
 ## Human Understanding Lab V2 — wykonane programowo
 
 - [x] Observation/Action/Inference/Pattern z jawnym źródłem dowodu.

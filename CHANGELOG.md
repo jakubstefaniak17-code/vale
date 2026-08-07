@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.0 — Scene & World Understanding Lab V3
+
+- lokalny ObjectDetectorProvider i stabilne tracki obiektów,
+- jawna głębokość względna, kąty kamery i strefy pokoju,
+- Scene Graph, interakcje człowiek–obiekt, wskazywanie i zmiany sceny,
+- ostrożne blendshape facial cues z filtrem czasowym,
+- pamięć SQLite bez obrazów oraz opcjonalna pamięć semantyczna,
+- scheduler i budżet RAM/VRAM dla modeli zdarzeniowych,
+- GUI V3, overlay `1..9`, Room Scan i bezpieczne intencje Attention,
+- osobny instalator lekkich modeli i rejestr licencji.
+
 ## 0.4.0 — 2026-08-07
 
 - dodano lokalny temporal action recognition nad znormalizowanym szkieletem,

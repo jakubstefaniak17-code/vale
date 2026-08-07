@@ -79,6 +79,21 @@ understanding:
   semantic_vision_cooldown_seconds: 5.0
   dataset_mode_enabled: false
 
+scene:
+  enabled: true
+  object_provider: mediapipe_tasks
+  object_model_path: models/scene/efficientdet_lite0.tflite
+  object_inference_hz: 5
+  minimum_object_confidence: 0.35
+  depth_provider: approximate_relative
+  segmentation_provider: disabled
+  scene_database_path: data/scene/world.sqlite
+  expression_provider: mediapipe_blendshapes
+  expression_model_path: models/scene/face_landmarker.task
+  semantic_memory_provider: disabled
+  vram_budget_mb: 3200
+  ram_budget_mb: 6000
+
 vision:
   detector: multiview_haar
   minimum_face_size_px: 60
