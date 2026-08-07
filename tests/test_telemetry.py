@@ -1,8 +1,14 @@
 from __future__ import annotations
 
+from dataclasses import replace
+
 from vale.telemetry.metrics import calculate_metrics
 from vale.telemetry.recorder import TelemetryRecorder, TelemetrySample
-from vale.telemetry.replay import load_target_replay
+from vale.telemetry.replay import (
+    interpret_human_replay,
+    load_human_geometry_replay,
+    load_target_replay,
+)
 
 
 def sample(timestamp: float, target_x: float | None, pan: float) -> TelemetrySample:
@@ -38,3 +44,24 @@ def test_recording_replay_and_metrics(tmp_path) -> None:  # type: ignore[no-unty
     metrics = calculate_metrics(samples)
     assert metrics.target_losses == 1
     assert metrics.maximum_velocity_deg_s == 1.0
+
+
+def test_human_geometry_replay_contains_no_image(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    recorder = TelemetryRecorder(tmp_path)
+    path = recorder.start()
+    item = sample(1.0, 0.1, 91.0)
+    human_item = replace(
+        item,
+        person_visible=True,
+        person_id="person-7",
+        body_center_x=0.45,
+        body_center_y=0.55,
+        body_scale=0.7,
+        pose_confidence=0.91,
+    )
+    recorder.append(human_item)
+    recorder.stop()
+    replay = load_human_geometry_replay(path)
+    assert replay[0] is not None
+    assert replay[0].person_id == "person-7"
+    assert interpret_human_replay(replay)[0].confidence == 0.91

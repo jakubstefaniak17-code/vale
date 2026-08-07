@@ -1,5 +1,23 @@
 # Zadania
 
+## Human Perception Lab V1 — wykonane programowo
+
+- [x] Wymienny `HumanPoseProvider` i lokalny MediaPipe Pose + Hand.
+- [x] Jawne `HumanObservation`, image/world coordinates i podstawowe punkty dłoni.
+- [x] Stabilny sesyjny `PersonTrack`, primary target i API gotowe na wielu kandydatów.
+- [x] Ograniczony `HumanMotionHistory` bez klatek obrazu.
+- [x] Temporalny `ActivityInterpreter`, histereza sit/stand i HumanEventBus.
+- [x] Walking/moving, approach/retreat, leaning i sudden movement.
+- [x] Raised hands, wave i proste pointing.
+- [x] Face → torso/body fallback oraz eyes-first/head-second dla gestów.
+- [x] Latest-frame worker, metryki FPS/latency/drop i fail-safe V0.
+- [x] Overlay FACE/POSE/HANDS/EVENTS oraz mini-szkielet w Digital Twin.
+- [x] Privacy czyści percepcję; Emergency Stop zachowuje absolutny priorytet.
+- [x] Rozszerzona telemetria i replay geometrii bez obrazu.
+- [x] Testy syntetyczne bez kamery oraz dokumentacja eksperymentów.
+- [ ] Wykonać wszystkie scenariusze na żywo z użytkownikiem i zebrać screenshoty.
+- [ ] Dostroić progi gestów i sit/stand do finalnego ustawienia kamery.
+
 ## Motion Lab V0 — wykonane
 
 - [x] Vision / Attention / Motion / Actuator / Face / UI / Telemetry.

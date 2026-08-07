@@ -49,6 +49,19 @@ telemetry:
   directory: data/sessions
   rate_hz: 20
 
+perception:
+  enabled: true
+  provider: mediapipe_tasks
+  pose_model_path: models/human/pose_landmarker_lite.task
+  hand_model_path: models/human/hand_landmarker.task
+  inference_hz: 12
+  maximum_people: 2
+  minimum_confidence: 0.5
+  history_seconds: 2.5
+  lost_timeout_seconds: 1.0
+  target_switch_margin: 0.18
+  privacy_clear_seconds: 0.25
+
 vision:
   detector: multiview_haar
   minimum_face_size_px: 60

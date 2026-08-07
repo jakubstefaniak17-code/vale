@@ -1,6 +1,16 @@
-# VALE — Motion & Perception Lab / robot biurkowy
+# VALE — Human Perception Lab / robot biurkowy
 
-Wersja `0.2.0` dodaje jedno okno z kamerą, diagnostyką twarzy, attention,
+Wersja `0.3.0` rozszerza działający Motion Lab V0 o lokalną percepcję całego człowieka.
+MediaPipe Pose + Hand Landmarker wykrywa szkielet, dłonie i względny ruch ciała, a
+temporalny interpreter rozpoznaje postawę, chód, podejście/oddalenie oraz podstawowe
+gesty. Obraz nie opuszcza komputera i nie jest zapisywany.
+
+Najważniejsza zasada pozostaje bez zmian: percepcja nie steruje serwami. Przepływ
+zawsze przechodzi przez Attention, HeadTrackingController, MotionPlanner i istniejący
+`MotionCommand`. Brak modelu lub błąd inferencji automatycznie pozostawia działający
+face tracking V0.
+
+Wersja `0.2.0` dodała jedno okno z kamerą, diagnostyką twarzy, attention,
 digital twin PAN/TILT, eyes-first/head-second, RAW/VALE, live tuning i telemetrią.
 Uruchom `START_VALE_SIMULATION.bat`; instrukcja jest w `docs/MOTION_LAB.md`.
 
@@ -27,6 +37,24 @@ Nie potrzebujesz PowerShella ani terminala.
 4. Poczekaj, aż pojawi się komunikat `INSTALACJA ZAKONCZONA POMYSLNIE`.
 5. Jeżeli masz kilka kamer, uruchom `SELECT_VALE_CAMERA.bat` i wybierz właściwy obraz.
 6. Uruchom dwuklikiem `START_VALE_SIMULATION.bat`.
+
+Instalator `SETUP_VALE.bat` pobiera oficjalne modele MediaPipe do `models/human/`.
+Są to lokalne pliki wykonywane na komputerze; kamera nie łączy się z usługą chmurową.
+
+## Human Perception Lab V1
+
+Na podglądzie można zobaczyć bounding box człowieka, szkielet, dłonie, stabilny
+`person_id`, aktywność, gest, motion salience i punkt uwagi. Klawisze `1`–`4`
+włączają i wyłączają warstwy FACE, POSE, HANDS i EVENTS.
+
+Rozpoznawane stany i aktywności: `STANDING`, `SITTING`, `SIT_DOWN`, `STAND_UP`,
+`STATIONARY`, `MOVING`, `WALKING`, `LEANING`, `APPROACHING`, `MOVING_AWAY`.
+Gesty: podniesienie lewej/prawej/obu rąk, machanie lewą/prawą ręką oraz proste
+wskazywanie w lewo, prawo i do przodu. Niepewny chód pozostaje `MOVING`, a nie
+jest zgadywany jako `WALKING`.
+
+Dokumentacja: `docs/HUMAN_PERCEPTION.md` i
+`docs/HUMAN_PERCEPTION_EXPERIMENTS.md`.
 
 Pierwsza instalacja pobiera zależności Pythona, więc wymaga połączenia z internetem. Kolejne uruchomienia nie instalują ich ponownie.
 

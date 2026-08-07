@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vale-robot"
-version = "0.2.0"
-description = "VALE Motion & Perception Lab: behavioral attention and pan/tilt digital twin."
+version = "0.3.0"
+description = "VALE Human Perception Lab: local body understanding and pan/tilt digital twin."
 readme = "README.md"
 requires-python = ">=3.12"
 license = { text = "Proprietary" }
@@ -24,6 +24,9 @@ dev = [
   "ruff>=0.6,<1",
   "mypy>=1.11,<2",
   "types-PyYAML>=6.0,<7",
+]
+human = [
+  "mediapipe==0.10.31; platform_system == 'Windows' and platform_machine == 'AMD64'",
 ]
 
 [project.scripts]
