@@ -151,6 +151,10 @@ class SceneConfig:
     object_inference_hz: float = 5.0
     minimum_object_confidence: float = 0.35
     depth_provider: str = "approximate_relative"
+    depth_model_path: str = "models/local_ai/depth-anything-v2-small"
+    grounding_model_path: str = "models/local_ai/grounding-dino-tiny"
+    vlm_model_path: str = "models/local_ai/smolvlm2-500m"
+    local_ai_debug_mode: str = "CORE ONLY"
     segmentation_provider: str = "disabled"
     scene_database_path: str = "data/scene/world.sqlite"
     expression_provider: str = "mediapipe_blendshapes"
@@ -180,6 +184,15 @@ class SceneConfig:
             raise ValueError("scene.minimum_object_confidence must be in [0, 1]")
         if self.vram_budget_mb <= 0 or self.ram_budget_mb <= 0:
             raise ValueError("scene model budgets must be positive")
+        if self.local_ai_debug_mode not in {
+            "CORE ONLY",
+            "DEPTH AI",
+            "SEMANTIC OBJECT AI",
+            "VLM",
+            "FULL LOCAL AI",
+            "SOCIAL PRESENCE DEBUG",
+        }:
+            raise ValueError("scene.local_ai_debug_mode is unsupported")
 
 
 @dataclass(frozen=True, slots=True)

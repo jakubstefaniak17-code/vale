@@ -8,6 +8,7 @@ import numpy as np
 from vale.common.config import MotionConfig
 from vale.motion.models import MotionState, TrackingMode
 from vale.perception.models import ProviderMetrics
+from vale.scene.local_ai_runtime import LocalAIStatus
 from vale.scene.models import SceneSnapshot
 from vale.understanding.models import (
     HumanUnderstandingState,
@@ -29,7 +30,7 @@ class LiveTuning:
 
 
 class MotionLabWindow:
-    NAME = "VALE Scene & World Understanding Lab V3"
+    NAME = "VALE Local AI & Social Presence Lab V3.1"
 
     def __init__(self, config: MotionConfig) -> None:
         self._defaults = config
@@ -116,11 +117,13 @@ class MotionLabWindow:
         understanding_events: tuple[SemanticHumanEvent, ...] = (),
         understanding_metrics: UnderstandingMetrics | None = None,
         scene: SceneSnapshot | None = None,
+        local_ai: LocalAIStatus | None = None,
     ) -> np.ndarray:
         provider_metrics = provider_metrics or ProviderMetrics()
         understanding = understanding or HumanUnderstandingState()
         understanding_metrics = understanding_metrics or UnderstandingMetrics()
         scene = scene or SceneSnapshot()
+        local_ai = local_ai or LocalAIStatus()
         canvas = np.zeros((900, 1280, 3), dtype=np.uint8)
         canvas[:] = (20, 23, 28)
         camera_view = cv2.resize(camera, (720, 500))
@@ -194,9 +197,18 @@ class MotionLabWindow:
             cv2.putText(canvas, line, (18, uy), 0, 0.46, (205, 215, 225), 1, cv2.LINE_AA)
             uy += 22
 
-        cv2.putText(canvas, "SCENE GRAPH / TIMELINE", (790, 707), 0, 0.55, (150, 210, 245), 2)
+        cv2.putText(canvas, "LOCAL AI / SCENE", (790, 707), 0, 0.55, (150, 210, 245), 2)
         ey = 733
         scene_lines = [
+            f"MODE {local_ai.mode.value}  MODEL {local_ai.active_model}",
+            (
+                f"GPU {local_ai.gpu_name[:18]}  VRAM "
+                f"{local_ai.vram_used_mb}/{local_ai.vram_total_mb} MB"
+            ),
+            (
+                f"QUEUE {local_ai.queue_length}  LAST {local_ai.last_inference} "
+                f"{local_ai.last_latency_ms:.0f} ms"
+            ),
             (
                 f"{scene.provider_name}  OBJECTS {len(scene.objects)}  "
                 f"NODES {len(scene.graph.nodes)}  EDGES {len(scene.graph.edges)}"
@@ -215,6 +227,9 @@ class MotionLabWindow:
             ),
             "CHANGE --" if not scene.changes else f"CHANGE {scene.changes[-1].description}",
             "CUE --" if not scene.expressions else f"CUE {scene.expressions[0].cue.value}",
+            "AI ERROR --"
+            if local_ai.last_error is None
+            else f"AI ERROR {local_ai.last_error[:42]}",
         ]
         for label in scene_lines:
             cv2.putText(canvas, label, (790, ey), 0, 0.40, (190, 215, 205), 1, cv2.LINE_AA)
@@ -228,7 +243,7 @@ class MotionLabWindow:
             canvas,
             (
                 "KEYS: V MODE R REC P PRIVACY  1 FACE 2 POSE 3 HANDS 4 OBJ "
-                "5 DEPTH 6 SEG 7 REL 8 POINT 9 CUE E STOP Q"
+                "5 DEPTH 6 SEG 7 REL 8 POINT 9 CUE N RATE E STOP Q"
             ),
             (18, 890),
             0,

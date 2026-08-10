@@ -85,7 +85,11 @@ scene:
   object_model_path: models/scene/efficientdet_lite0.tflite
   object_inference_hz: 5
   minimum_object_confidence: 0.35
-  depth_provider: approximate_relative
+  depth_provider: depth_anything_v2
+  depth_model_path: models/local_ai/depth-anything-v2-small
+  grounding_model_path: models/local_ai/grounding-dino-tiny
+  vlm_model_path: models/local_ai/smolvlm2-500m
+  local_ai_debug_mode: FULL LOCAL AI
   segmentation_provider: disabled
   scene_database_path: data/scene/world.sqlite
   expression_provider: mediapipe_blendshapes
