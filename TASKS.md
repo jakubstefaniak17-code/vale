@@ -1,5 +1,20 @@
 # Zadania
 
+## VALE 0.7 — Cognitive & Conversation Integration
+
+- [x] rozpocząć gałąź 0.7 po scaleniu 0.6 do main;
+- [x] lokalny Qwen3/llama.cpp ze strukturalnym `CognitiveResponse`;
+- [x] kontekst sceny, niepewność, grounding i brak bezpośredniego `MotionCommand`;
+- [x] pamięć SQLite z consent/delete/session-only;
+- [x] STT/VAD/TTS oraz tekstowe i model-missing fallbacki;
+- [x] reakcje semantyczne twarzy i gesty 2DOF przez MotionPlanner;
+- [x] prywatność camera/mic/memory/full, GUI i jeden setup Windows;
+- [x] realny benchmark dwóch modeli na RTX 4050;
+- [x] testy automatyczne i dokumentacja acceptance;
+- [ ] ręczny test mikrofonu, głośników i naturalności;
+- [ ] fizyczny bench test serw po kalibracji;
+- [ ] zielony CI i scalenie PR 0.7.0.
+
 ## VALE 0.6 — Unified Embodied Perception & Motion
 
 - [x] scalić V3 i V3.1 do main przed rozpoczęciem integracji;

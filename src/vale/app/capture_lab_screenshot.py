@@ -8,6 +8,22 @@ import cv2
 import numpy as np
 
 from vale.common.config import load_config
+from vale.conversation.models import (
+    CognitiveResponse,
+    ConversationSnapshot,
+    ConversationState,
+    GazeIntent,
+    LanguageModelMetrics,
+    ProviderHealth,
+    ResponseType,
+    SemanticReaction,
+)
+from vale.conversation.nonverbal import (
+    ConversationPhase,
+    HeadGestureIntent,
+    NonverbalPlan,
+)
+from vale.face.models import FaceIntent, FacePriority
 from vale.motion.models import HeadAcceleration, HeadPose, HeadVelocity, MotionState, TrackingMode
 from vale.motion.visualizer import MotionVisualizer
 from vale.perception.models import ProviderMetrics
@@ -45,11 +61,11 @@ def _privacy_safe_frame() -> np.ndarray:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Render a VALE V3.1 evidence screenshot")
+    parser = argparse.ArgumentParser(description="Render a VALE 0.7 conversation screenshot")
     parser.add_argument("--camera", type=int)
     parser.add_argument("--live-camera", action="store_true")
     parser.add_argument(
-        "--output", type=Path, default=Path("docs/assets/local_ai_v31_gui.png")
+        "--output", type=Path, default=Path("docs/assets/conversation_v070_gui.png")
     )
     args = parser.parse_args()
     config = load_config("config/default.yaml")
@@ -87,6 +103,49 @@ def main() -> None:
         provider_name="EfficientDet + Depth Anything V2",
         provider_available=True,
     )
+    response = CognitiveResponse(
+        "Widzę kubek i telefon na biurku. Trzymasz kubek.",
+        ResponseType.SHORT,
+        SemanticReaction.ACKNOWLEDGE,
+        0.55,
+        GazeIntent.OBJECT,
+        "cup-1",
+        (),
+        0.93,
+    )
+    conversation = ConversationSnapshot(
+        state=ConversationState.SPEAKING,
+        user_text="Co teraz widzisz i co trzymam?",
+        response=response,
+        context_summary="person=True, objects=2, events=1, memories=1, uncertainty=low",
+        model_health=ProviderHealth(True, "Qwen3-4B-Q4_K_M.gguf", "CUDA/llama.cpp"),
+        llm_metrics=LanguageModelMetrics(
+            model="Qwen3-4B-Q4_K_M.gguf",
+            device="CUDA/llama.cpp",
+            total_latency_ms=6965.0,
+            tokens_per_second=11.5,
+            vram_mb=4372,
+        ),
+        stt_status="READY",
+        tts_status="READY",
+        memory_mode="ON",
+    )
+    nonverbal = NonverbalPlan(
+        SemanticReaction.ACKNOWLEDGE,
+        FaceIntent(
+            left_brow=0.08,
+            right_brow=0.08,
+            strength=0.55,
+            priority=FacePriority.SPEAKING,
+            source="conversation-reaction",
+            expires_at=time.monotonic() + 10.0,
+        ),
+        HeadGestureIntent.NOD_MICRO,
+        ConversationPhase.SPEAKING,
+        "semantic reaction accepted",
+        3.2,
+        ("brows", "head_gesture"),
+    )
     window = object.__new__(MotionLabWindow)
     canvas = window.draw(
         camera,
@@ -106,6 +165,8 @@ def main() -> None:
         "POSE mediapipe_tasks",
         scene=scene,
         local_ai=local_ai,
+        conversation=conversation,
+        nonverbal=nonverbal,
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     if not cv2.imwrite(str(args.output), canvas):

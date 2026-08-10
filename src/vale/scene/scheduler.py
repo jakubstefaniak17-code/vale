@@ -16,6 +16,9 @@ class TaskKind(StrEnum):
     VISION_VLM = "VISION_VLM"
     FUTURE_LANGUAGE_LLM = "FUTURE_LANGUAGE_LLM"
     FUTURE_STT = "FUTURE_STT"
+    LANGUAGE_LLM = "LANGUAGE_LLM"
+    SPEECH_TO_TEXT = "SPEECH_TO_TEXT"
+    TEXT_TO_SPEECH = "TEXT_TO_SPEECH"
 
 
 @dataclass(frozen=True, slots=True)

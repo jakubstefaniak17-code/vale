@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import importlib.util
 import logging
 import time
 from collections import deque
@@ -13,14 +14,30 @@ import numpy as np
 import yaml
 
 from vale.attention.controller import AttentionController
+from vale.audio.providers import (
+    FasterWhisperSTTProvider,
+    PiperSpeechSynthesisProvider,
+    SoundDeviceAudioInputProvider,
+    TextOnlySpeechSynthesisProvider,
+)
+from vale.audio.vad import EnergyVoiceActivityDetector
 from vale.behavior.states import SystemState
 from vale.common.config import MotionConfig, ValeConfig, load_config
+from vale.conversation.local_llm import LlamaCppLanguageModelProvider
+from vale.conversation.memory_policy import MemoryPolicy
+from vale.conversation.nonverbal import HeadGestureIntent, NonverbalBehaviorPlanner
+from vale.conversation.orchestrator import ConversationOrchestrator
+from vale.conversation.providers import UnavailableLanguageModelProvider
+from vale.conversation.runtime import ConversationRuntime
+from vale.face.arbitration import FaceIntentArbiter
 from vale.face.display import RobotFaceDisplay
 from vale.face.gaze import EyeHeadCoordinator
 from vale.hardware.actuator import Actuator
 from vale.hardware.esp32_serial import SerialESP32Actuator
 from vale.hardware.simulator import SimulatorActuator
+from vale.memory.store import ConversationMemoryStore
 from vale.motion.dispatch import plan_and_dispatch
+from vale.motion.gestures import HeadGestureController
 from vale.motion.models import FaceObservation, MotionState, TrackingMode
 from vale.motion.planner import MotionPlanner
 from vale.motion.tracking_controller import HeadTrackingController
@@ -40,6 +57,7 @@ from vale.perception.provider import build_human_pose_provider
 from vale.perception.worker import HumanPerceptionWorker
 from vale.scene.attention import SceneAttentionAdapter
 from vale.scene.behavior import SceneBehaviorPolicy
+from vale.scene.context import build_unified_context_packet
 from vale.scene.expressions import (
     DisabledFacialExpressionProvider,
     MediaPipeBlendshapeProvider,
@@ -55,6 +73,7 @@ from vale.scene.providers import (
     DisabledObjectDetector,
     MediaPipeObjectDetector,
 )
+from vale.scene.scheduler import GPUResourceArbiter
 from vale.scene.social_presence import (
     AttentionManager,
     InteractionComfortModel,
@@ -89,7 +108,7 @@ _LOGGER = logging.getLogger(__name__)
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="VALE Unified Embodied Perception & Motion 0.6")
+    parser = argparse.ArgumentParser(description="VALE 0.7 Cognitive & Conversation Integration")
     parser.add_argument("--config", type=Path, default=Path("config/default.yaml"))
     parser.add_argument("--camera", type=int)
     parser.add_argument("--video", type=str)
@@ -104,6 +123,7 @@ def _parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--preflight", action="store_true", help="Check ESP32 and exit safely")
     parser.add_argument("--debug", action="store_true")
+    parser.add_argument("--no-conversation", action="store_true")
     return parser
 
 
@@ -218,7 +238,9 @@ class MotionLab:
         self._enable_motion_at_start = enable_motion
         self.motion_enabled = False
         self.face = RobotFaceDisplay(config.face)
+        self.face_arbiter = FaceIntentArbiter()
         self.gaze = EyeHeadCoordinator(config.attention.eye_head_coordination)
+        self.head_gesture = HeadGestureController()
         self.human_attention = BehaviorAttentionAdapter()
         object_model = Path(config.scene.object_model_path)
         object_detector = (
@@ -282,7 +304,16 @@ class MotionLab:
             and local_mode in {LocalAIDebugMode.VLM, LocalAIDebugMode.FULL_LOCAL_AI}
             else None
         )
-        self.local_ai = LocalAIController(grounding, vlm, local_mode)
+        gpu_total = 6140
+        try:
+            import torch
+
+            if torch.cuda.is_available():
+                gpu_total = round(torch.cuda.get_device_properties(0).total_memory / 1024 / 1024)
+        except ImportError:
+            pass
+        self.gpu_arbiter = GPUResourceArbiter(gpu_total, normal_reserve_mb=900)
+        self.local_ai = LocalAIController(grounding, vlm, local_mode, self.gpu_arbiter)
         routine_store = RoutineStore(config.understanding.routine_database_path)
         semantic_worker = SemanticVisionWorker(
             DisabledSemanticVisionProvider(),
@@ -302,6 +333,61 @@ class MotionLab:
         self.understanding_worker = HumanUnderstandingWorker(
             understanding_pipeline, config.understanding.inference_hz
         )
+        memory_store = ConversationMemoryStore(Path(config.scene.scene_database_path))
+        model_path = Path(config.conversation.model_path)
+        llm_provider = (
+            LlamaCppLanguageModelProvider(
+                model_path,
+                config.conversation.context_tokens,
+                config.conversation.gpu_layers,
+                config.conversation.maximum_response_tokens,
+            )
+            if config.conversation.enabled
+            and model_path.is_file()
+            and importlib.util.find_spec("llama_cpp") is not None
+            else UnavailableLanguageModelProvider(
+                "conversation model or llama.cpp runtime missing; run 1_SETUP_VALE.bat"
+            )
+        )
+        stt_path = Path(config.conversation.stt_model_path)
+        stt = (
+            FasterWhisperSTTProvider(
+                stt_path,
+                config.conversation.stt_device,
+                config.conversation.stt_compute_type,
+            )
+            if config.conversation.enabled
+            and config.conversation.voice_enabled
+            and stt_path.exists()
+            and importlib.util.find_spec("faster_whisper") is not None
+            else None
+        )
+        tts_path = Path(config.conversation.tts_model_path)
+        tts = (
+            PiperSpeechSynthesisProvider(tts_path)
+            if config.conversation.enabled
+            and config.conversation.voice_enabled
+            and tts_path.is_file()
+            and importlib.util.find_spec("piper") is not None
+            else TextOnlySpeechSynthesisProvider()
+        )
+        microphone = (
+            SoundDeviceAudioInputProvider(config.conversation.microphone_sample_rate)
+            if stt is not None and importlib.util.find_spec("sounddevice") is not None
+            else None
+        )
+        memory_policy = MemoryPolicy(memory_store, config.conversation.memory_enabled)
+        orchestrator = ConversationOrchestrator(llm_provider, memory_store, memory_policy)
+        self.conversation = ConversationRuntime(
+            orchestrator,
+            NonverbalBehaviorPlanner(),
+            tts,
+            stt,
+            microphone,
+            EnergyVoiceActivityDetector(config.conversation.vad_threshold_rms),
+            self.gpu_arbiter,
+            config.conversation.llm_vram_reserve_mb,
+        )
         self.twin = MotionVisualizer(config.motion, width=540, height=500)
         self.window = MotionLabWindow(config.motion)
         self.recorder = TelemetryRecorder(config.telemetry.directory)
@@ -310,6 +396,8 @@ class MotionLab:
         self.system_state = SystemState.STARTING
         self.emergency = False
         self.privacy = False
+        self.camera_privacy = False
+        self.microphone_enabled = False
         self.last_seen_at: float | None = None
         self.overlay = OverlaySettings()
         self._last_human_frame_timestamp = float("-inf")
@@ -319,6 +407,11 @@ class MotionLab:
         self._last_local_ai_trigger = ""
         self._last_naturalness_at = float("-inf")
         self._manual_naturalness_rating = 3
+        self._camera_worker_running = False
+
+    @property
+    def visual_privacy(self) -> bool:
+        return self.privacy or self.camera_privacy
 
     def _new_worker(self) -> CameraVisionWorker:
         camera = CameraSource(
@@ -337,11 +430,18 @@ class MotionLab:
         else:
             self.actuator.disable_motion()
         self.worker.start()
+        self._camera_worker_running = True
         self.human_worker.start()
         self.understanding_worker.start()
         self.scene_worker.start()
         self.scene_worker.set_enabled(self.config.scene.enabled)
         self.understanding_worker.set_enabled(self.config.understanding.enabled)
+        self.conversation.start(
+            load_model=(
+                self.config.conversation.enabled
+                and Path(self.config.conversation.model_path).is_file()
+            )
+        )
         previous = time.monotonic()
         last_telemetry = 0.0
         motion = self.planner.update(self.tracker.desired_pose, 0.02)
@@ -352,9 +452,10 @@ class MotionLab:
                 dt = max(0.001, min(0.1, now - previous))
                 previous = now
                 snapshot = self.worker.snapshot()
-                detection = None if self.privacy else snapshot.detection
+                visual_privacy = self.visual_privacy
+                detection = None if visual_privacy else snapshot.detection
                 if (
-                    not self.privacy
+                    not visual_privacy
                     and snapshot.frame is not None
                     and snapshot.timestamp > self._last_human_frame_timestamp
                 ):
@@ -362,10 +463,10 @@ class MotionLab:
                     self._last_human_frame_timestamp = snapshot.timestamp
                     self._camera_times.append(snapshot.timestamp)
                 human_snapshot = self.human_worker.snapshot()
-                human_observation = None if self.privacy else human_snapshot.observation
-                human_state = HumanState() if self.privacy else human_snapshot.state
+                human_observation = None if visual_privacy else human_snapshot.observation
+                human_state = HumanState() if visual_privacy else human_snapshot.state
                 if (
-                    not self.privacy
+                    not visual_privacy
                     and human_snapshot.timestamp > self._last_understanding_timestamp
                 ):
                     self.understanding_worker.submit(
@@ -380,7 +481,7 @@ class MotionLab:
                     self._last_understanding_timestamp = human_snapshot.timestamp
                 understanding_snapshot = (
                     UnderstandingSnapshot()
-                    if self.privacy
+                    if visual_privacy
                     else self.understanding_worker.snapshot()
                 )
                 human_target = self.human_attention.select(
@@ -394,7 +495,7 @@ class MotionLab:
                     tilt_deg=motion.actual_pose.tilt_deg - self.config.motion.tilt.neutral_deg,
                 )
                 if (
-                    not self.privacy
+                    not visual_privacy
                     and snapshot.frame is not None
                     and snapshot.timestamp > self._last_scene_frame_timestamp
                 ):
@@ -433,7 +534,7 @@ class MotionLab:
                     scene_snapshot,
                     now,
                     self.emergency,
-                    self.privacy,
+                    visual_privacy,
                 )
                 scene_target = self.scene_attention.select(scene_decision, scene_snapshot)
                 human_target = self._select_social_target(
@@ -466,6 +567,20 @@ class MotionLab:
                         desired = self.tracker.neutral()
                         returning = True
 
+                gesture = self.conversation.consume_head_gesture()
+                if gesture is not HeadGestureIntent.NONE:
+                    self.head_gesture.start(gesture, desired, now)
+                gesture_pose = self.head_gesture.pose(
+                    now,
+                    attention_interrupt=bool(
+                        human_target is not None
+                        and human_target.type is AttentionTargetType.POINTING_TARGET
+                    ),
+                    estop=self.emergency or self.privacy,
+                )
+                if gesture_pose is not None:
+                    desired = gesture_pose
+
                 self.system_state = self._state(
                     snapshot.camera_active, observation, decision.state, returning
                 )
@@ -487,7 +602,7 @@ class MotionLab:
                     can_move,
                     returning,
                 )
-                self.world_model.update_unified(
+                world_state = self.world_model.update_unified(
                     now,
                     understanding_snapshot.state,
                     scene_snapshot,
@@ -498,7 +613,17 @@ class MotionLab:
                     motion,
                     self.actuator.health(),
                     understanding_snapshot.events,
-                    self.privacy,
+                    visual_privacy,
+                )
+                context_packet = build_unified_context_packet(world_state)
+                if self.camera_privacy and not self.privacy:
+                    context_packet = replace(context_packet, privacy_active=False)
+                self.conversation.update_world(context_packet)
+                self.scene_pipeline.config = replace(
+                    self.scene_pipeline.config,
+                    object_hz=self.gpu_arbiter.recommended_depth_hz(
+                        self.config.scene.object_inference_hz
+                    ),
                 )
                 gaze_x = error_x if human_target is None else human_target.gaze_x
                 gaze_y = error_y if human_target is None else human_target.gaze_y
@@ -506,12 +631,14 @@ class MotionLab:
                 self.face.update(
                     gaze.x, gaze.y, observation is not None or human_observation is not None
                 )
+                self.face_arbiter.submit(self.conversation.current_face_intent(now))
+                self.face.apply_intent(self.face_arbiter.current(now), now)
                 face_frame = self.face.draw(now)
                 twin_frame = self.twin.draw(motion.actual_pose, motion.desired_pose, face_frame)
                 mini = draw_mini_skeleton(human_observation, human_state, 200, 175)
                 twin_frame[10:185, 330:530] = mini
                 panel = _camera_panel(
-                    None if self.privacy else snapshot.frame,
+                    None if visual_privacy else snapshot.frame,
                     detection,
                     tuned,
                     decision.state,
@@ -584,7 +711,7 @@ class MotionLab:
                     decision.state,
                     target_xy,
                     self.recorder.recording,
-                    snapshot.camera_active and not self.privacy,
+                    snapshot.camera_active and not visual_privacy,
                     self.emergency,
                     human_state.activity.value,
                     human_state.gesture.value,
@@ -609,19 +736,36 @@ class MotionLab:
                         if self.social_attention.target is None
                         else self.social_attention.target.reason
                     ),
+                    conversation=self.conversation.snapshot(),
+                    nonverbal=self.conversation.current_plan,
                 )
                 key = self.window.show(canvas)
                 if self.window.emergency_clicked:
                     self.window.emergency_clicked = False
                     key = ord("e")
-                if key in (ord("q"), 27):
+                if self.window.stop_speaking_clicked:
+                    self.window.stop_speaking_clicked = False
+                    self.conversation.stop_speaking()
+                if self.window.microphone_clicked:
+                    self.window.microphone_clicked = False
+                    self._toggle_microphone()
+                consumed = self.window.consume_conversation_key(key)
+                submitted = self.window.take_submitted_text()
+                if submitted:
+                    self.conversation.submit_text(submitted)
+                if not consumed and key == 27:
+                    self.conversation.stop_speaking()
+                    consumed = True
+                if not consumed and key == ord("q"):
                     break
-                self._handle_key(key)
+                if not consumed:
+                    self._handle_key(key)
                 remaining = 1.0 / 50.0 - (time.monotonic() - now)
                 if remaining > 0:
                     time.sleep(remaining)
         finally:
             self.recorder.stop()
+            self.conversation.close()
             self.actuator.close()
             self.human_worker.close()
             self.understanding_worker.close()
@@ -785,6 +929,7 @@ class MotionLab:
     ) -> TelemetrySample:
         x = None if observation is None else observation.center_x_normalized
         y = None if observation is None else observation.center_y_normalized
+        conversation = self.conversation.snapshot()
         return TelemetrySample(
             now,
             x,
@@ -838,6 +983,13 @@ class MotionLab:
             else scene.pointing[0].target_object_id,
             "" if not scene.expressions else scene.expressions[0].cue.value,
             "" if not scene.changes else scene.changes[-1].type.value,
+            conversation_state=conversation.state.value,
+            conversation_latency_ms=conversation.llm_metrics.total_latency_ms,
+            stt_latency_ms=conversation.stt_latency_ms,
+            tts_latency_ms=conversation.tts_latency_ms,
+            conversation_reaction=conversation.reaction_selected,
+            memory_retrieved_count=conversation.memory_retrieved_count,
+            memory_written_count=conversation.memory_written_count,
         )
 
     def _handle_key(self, key: int) -> None:
@@ -859,6 +1011,8 @@ class MotionLab:
         elif key == ord("e"):
             self.emergency = True
             self.motion_enabled = False
+            self.head_gesture.cancel()
+            self.conversation.stop_speaking()
             self.planner.emergency_stop()
             self.actuator.stop()
         elif key == ord("x"):
@@ -874,26 +1028,14 @@ class MotionLab:
                     self.planner.reset_stop()
                     self.motion_enabled = True
         elif key == ord("p"):
-            self.privacy = not self.privacy
-            if self.privacy:
-                self.motion_enabled = False
-                self.planner.emergency_stop()
-                self.actuator.disable_motion()
-                self.human_worker.set_enabled(False)
-                self.understanding_worker.set_enabled(False)
-                self.scene_worker.set_enabled(False)
-                self.scene_behavior.clear()
-                self.local_ai.clear()
-                self.social_attention.clear()
-                self.comfort.clear()
-                self.human_attention.clear()
-                self.worker.close()
-            else:
-                self.worker = self._new_worker()
-                self.worker.start()
-                self.human_worker.set_enabled(True)
-                self.understanding_worker.set_enabled(self.config.understanding.enabled)
-                self.scene_worker.set_enabled(self.config.scene.enabled)
+            self._set_full_privacy(not self.privacy)
+        elif key == ord("o"):
+            self._set_camera_privacy(not self.camera_privacy)
+        elif key == ord("l"):
+            self._toggle_microphone()
+        elif key == ord("k"):
+            policy = self.conversation.orchestrator.memory_policy
+            policy.set_enabled(not policy.enabled)
         elif key == ord("1"):
             self.overlay.face = not self.overlay.face
         elif key == ord("2"):
@@ -917,6 +1059,54 @@ class MotionLab:
             with contextlib.suppress(RuntimeError):
                 self.naturalness.rate_latest(self._manual_naturalness_rating)
 
+    def _set_full_privacy(self, active: bool) -> None:
+        before = self.visual_privacy
+        self.privacy = active
+        if active:
+            self.motion_enabled = False
+            self.head_gesture.cancel()
+            self.planner.emergency_stop()
+            self.actuator.disable_motion()
+        self.conversation.set_privacy(active)
+        if before != self.visual_privacy:
+            self._set_visual_enabled(not self.visual_privacy)
+
+    def _set_camera_privacy(self, active: bool) -> None:
+        before = self.visual_privacy
+        self.camera_privacy = active
+        if before != self.visual_privacy:
+            self._set_visual_enabled(not self.visual_privacy)
+
+    def _set_visual_enabled(self, enabled: bool) -> None:
+        if enabled:
+            if not self._camera_worker_running:
+                self.worker = self._new_worker()
+                self.worker.start()
+                self._camera_worker_running = True
+            self.human_worker.set_enabled(self.config.perception.enabled)
+            self.understanding_worker.set_enabled(self.config.understanding.enabled)
+            self.scene_worker.set_enabled(self.config.scene.enabled)
+            return
+        self.human_worker.set_enabled(False)
+        self.understanding_worker.set_enabled(False)
+        self.scene_worker.set_enabled(False)
+        self.scene_behavior.clear()
+        self.local_ai.clear()
+        self.social_attention.clear()
+        self.comfort.clear()
+        self.human_attention.clear()
+        if self._camera_worker_running:
+            self.worker.close()
+            self._camera_worker_running = False
+
+    def _toggle_microphone(self) -> None:
+        if self.microphone_enabled:
+            self.conversation.stop_listening()
+            self.microphone_enabled = False
+            return
+        health = self.conversation.start_listening()
+        self.microphone_enabled = health.ready
+
     def _camera_fps(self) -> float:
         if len(self._camera_times) < 2:
             return 0.0
@@ -931,6 +1121,11 @@ def main() -> None:
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
     config = load_config(args.config)
+    if args.no_conversation:
+        config = replace(
+            config,
+            conversation=replace(config.conversation, enabled=False, voice_enabled=False),
+        )
     use_hardware = args.hardware or (
         not args.simulation and config.app.actuator_mode == "serial_esp32"
     )

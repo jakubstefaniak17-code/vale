@@ -139,3 +139,16 @@ Wybrany indeks kamery jest zapisywany w `.vale-camera-index`, który znajduje si
 - Hobby serwo ma tylko pozycję zadaną i estymowaną, bez deklaracji closed-loop.
 - Sprzęt startuje z SAFE_BENCH_TEST lub świadomie zapisanego profilu kalibracji.
 - Conversation V4 może konsumować tylko metadata-only ConversationContextPacket.
+
+## ADR-020: lokalna rozmowa nigdy nie steruje silnikami bezpośrednio
+
+- Qwen3-4B Q4_K_M wybrano po benchmarku względem Qwen3-1.7B Q8_0: jest wolniejszy,
+  ale mniej halucynuje i lepiej rozumie polski kontekst sceny.
+- LLM zwraca tylko zamknięty `CognitiveResponse`; ID i confidence są sprawdzane względem
+  `UnifiedWorldState`, a nieznane pola powodują fail-closed.
+- `NonverbalBehaviorPlanner` tłumaczy semantykę na `FaceIntent` i `HeadGestureIntent`.
+  Gest głowy jest wyłącznie desired `HeadPose` i przechodzi przez istniejący MotionPlanner.
+- Rozmowa, STT i TTS są lokalne. Brak modelu daje jawny fallback bez zatrzymania
+  percepcji i motion.
+- Pamięć LLM jest domyślnie niepotwierdzona i sesyjna; surowy dialog, obraz i audio nie są
+  zapisywane. Pełna Privacy czyści bufory i blokuje model oraz pamięć.

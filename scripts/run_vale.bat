@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0\.."
-title VALE 0.6 - Unified Perception and Motion
+title VALE 0.7 - Cognitive Conversation and Embodied Motion
 
 if not exist ".venv\Scripts\python.exe" (
   echo VALE is not installed. Run 1_SETUP_VALE.bat first.

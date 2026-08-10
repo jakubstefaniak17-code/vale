@@ -284,6 +284,38 @@ class FaceConfig:
 
 
 @dataclass(frozen=True, slots=True)
+class ConversationConfig:
+    enabled: bool = True
+    model_path: str = "models/conversation/Qwen3-4B-Q4_K_M.gguf"
+    context_tokens: int = 4096
+    maximum_response_tokens: int = 160
+    gpu_layers: int = -1
+    llm_vram_reserve_mb: int = 3000
+    memory_enabled: bool = True
+    voice_enabled: bool = True
+    microphone_sample_rate: int = 16000
+    vad_threshold_rms: float = 0.018
+    stt_model_path: str = "models/conversation/faster-whisper-small"
+    stt_device: str = "cpu"
+    stt_compute_type: str = "int8"
+    tts_model_path: str = "models/conversation/piper/pl/pl_PL/gosia/medium/pl_PL-gosia-medium.onnx"
+
+    def validate(self) -> None:
+        if self.context_tokens < 1024:
+            raise ValueError("conversation.context_tokens must be at least 1024")
+        if self.maximum_response_tokens <= 0:
+            raise ValueError("conversation.maximum_response_tokens must be positive")
+        if self.llm_vram_reserve_mb < 0:
+            raise ValueError("conversation.llm_vram_reserve_mb must not be negative")
+        if self.microphone_sample_rate != 16000:
+            raise ValueError("conversation microphone sample rate must be 16000")
+        if self.vad_threshold_rms <= 0.0:
+            raise ValueError("conversation.vad_threshold_rms must be positive")
+        if self.stt_device not in {"cpu", "cuda", "auto"}:
+            raise ValueError("conversation.stt_device is unsupported")
+
+
+@dataclass(frozen=True, slots=True)
 class ValeConfig:
     app: AppConfig
     serial: SerialConfig
@@ -295,6 +327,7 @@ class ValeConfig:
     perception: PerceptionConfig = PerceptionConfig()
     understanding: UnderstandingConfig = UnderstandingConfig()
     scene: SceneConfig = SceneConfig()
+    conversation: ConversationConfig = ConversationConfig()
 
 
 def _axis(data: dict[str, Any]) -> AxisConfig:
@@ -336,6 +369,8 @@ def load_config(path: str | Path) -> ValeConfig:
     understanding.validate()
     scene = SceneConfig(**raw.get("scene", {}))
     scene.validate()
+    conversation = ConversationConfig(**raw.get("conversation", {}))
+    conversation.validate()
     app = AppConfig(**raw["app"])
     if app.actuator_mode not in {"simulator", "serial_esp32"}:
         raise ValueError("app.actuator_mode must be simulator or serial_esp32")
@@ -352,4 +387,5 @@ def load_config(path: str | Path) -> ValeConfig:
         perception=perception,
         understanding=understanding,
         scene=scene,
+        conversation=conversation,
     )

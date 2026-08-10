@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import argparse
 import sys
+import tempfile
+from dataclasses import replace
 from pathlib import Path
 
 import cv2
@@ -9,14 +11,18 @@ import numpy as np
 import yaml
 
 from vale.common.config import load_config
+from vale.conversation.orchestrator import ConversationOrchestrator
+from vale.conversation.providers import ScriptedLanguageModelProvider
 from vale.face.display import RobotFaceDisplay
 from vale.hardware.simulated import SimulatedHeadController
+from vale.memory.store import ConversationMemoryStore
 from vale.motion.models import FaceObservation, HeadPose
 from vale.motion.tracker import FaceTracker
 from vale.motion.visualizer import MotionVisualizer
 from vale.perception.activity import ActivityInterpreter
 from vale.perception.history import HumanMotionHistory
 from vale.perception.models import HumanObservation, Landmark
+from vale.scene.context import build_context_packet
 from vale.scene.pipeline import SceneUnderstandingPipeline
 from vale.scene.providers import ApproximateRelativeDepthProvider, DisabledObjectDetector
 from vale.understanding.action_provider import TemporalRuleActionProvider
@@ -164,6 +170,32 @@ def run_self_test(config_path: Path) -> list[str]:
     if scene_snapshot.objects or not private_snapshot.privacy_active:
         raise RuntimeError("scene fallback/privacy core returned an invalid state")
     messages.append("scene understanding core: OK")
+    scripted = {
+        "speech_text": "Widzę bezpieczny lokalny kontekst.",
+        "response_type": "SHORT",
+        "semantic_reaction": "ACKNOWLEDGE",
+        "reaction_strength": 0.3,
+        "gaze_intent": "USER_FACE",
+        "gaze_target_id": None,
+        "memory_proposals": [],
+        "confidence": 0.9,
+    }
+    with tempfile.TemporaryDirectory(prefix="vale-self-test-") as directory:
+        memory = ConversationMemoryStore(Path(directory) / "memory.sqlite3")
+        conversation = ConversationOrchestrator(
+            ScriptedLanguageModelProvider(scripted),
+            memory,
+        )
+        packet = build_context_packet(scene_snapshot)
+        response = conversation.process("Co widzisz?", packet)
+        private = conversation.process(
+            "Co widzisz?",
+            replace(packet, privacy_active=True),
+        )
+        memory.close()
+    if not response.speech_text or private.gaze_intent.value != "NEUTRAL":
+        raise RuntimeError("conversation contract/privacy returned an invalid state")
+    messages.append("conversation contract/privacy: OK")
     return messages
 
 

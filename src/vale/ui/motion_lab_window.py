@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import unicodedata
 from dataclasses import dataclass
 
 import cv2
 import numpy as np
 
 from vale.common.config import MotionConfig
+from vale.conversation.models import ConversationSnapshot
+from vale.conversation.nonverbal import NonverbalPlan
 from vale.motion.models import MotionState, TrackingMode
 from vale.perception.models import ProviderMetrics
 from vale.scene.local_ai_runtime import LocalAIStatus
@@ -15,6 +18,16 @@ from vale.understanding.models import (
     SemanticHumanEvent,
     UnderstandingMetrics,
 )
+
+
+def _ascii_ui(text: str) -> str:
+    """OpenCV Hershey fonts are ASCII-only; keep Polish text readable in the GUI."""
+    polish = str.maketrans({"ł": "l", "Ł": "L"})
+    return (
+        unicodedata.normalize("NFKD", text.translate(polish))
+        .encode("ascii", "ignore")
+        .decode("ascii")
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -30,13 +43,18 @@ class LiveTuning:
 
 
 class MotionLabWindow:
-    NAME = "VALE 0.6 - Unified Perception & Motion"
+    NAME = "VALE 0.7 - Cognitive & Conversation Integration"
 
     def __init__(self, config: MotionConfig) -> None:
         self._defaults = config
         self.emergency_clicked = False
+        self.stop_speaking_clicked = False
+        self.microphone_clicked = False
+        self.conversation_input_active = False
+        self.conversation_text = ""
+        self._submitted_text = ""
         cv2.namedWindow(self.NAME, cv2.WINDOW_NORMAL)
-        cv2.resizeWindow(self.NAME, 1280, 900)
+        cv2.resizeWindow(self.NAME, 1280, 1040)
         self._create_trackbars(config)
         cv2.setMouseCallback(self.NAME, self._mouse)
 
@@ -121,6 +139,8 @@ class MotionLabWindow:
         motion_enabled: bool = True,
         actuator_health: dict[str, object] | None = None,
         attention_reason: str = "",
+        conversation: ConversationSnapshot | None = None,
+        nonverbal: NonverbalPlan | None = None,
     ) -> np.ndarray:
         provider_metrics = provider_metrics or ProviderMetrics()
         understanding = understanding or HumanUnderstandingState()
@@ -128,7 +148,8 @@ class MotionLabWindow:
         scene = scene or SceneSnapshot()
         local_ai = local_ai or LocalAIStatus()
         actuator_health = actuator_health or {"mode": "simulation", "connected": True}
-        canvas = np.zeros((900, 1280, 3), dtype=np.uint8)
+        conversation = conversation or ConversationSnapshot()
+        canvas = np.zeros((1100, 1280, 3), dtype=np.uint8)
         canvas[:] = (20, 23, 28)
         camera_view = cv2.resize(camera, (720, 500))
         twin_view = cv2.resize(twin, (540, 500))
@@ -256,9 +277,10 @@ class MotionLabWindow:
             canvas,
             (
                 "KEYS: V MODE R REC P PRIVACY  1 FACE 2 POSE 3 HANDS 4 OBJ "
-                "5 DEPTH 6 SEG 7 REL 8 POINT 9 CUE N RATE E STOP X RESET M ENABLE Q"
+                "5 DEPTH 6 SEG 7 REL 8 POINT 9 CUE C CHAT L MIC K MEMORY "
+                "O CAMERA P FULL-PRIVACY E STOP X RESET M ENABLE Q"
             ),
-            (18, 892),
+            (18, 886),
             0,
             0.43,
             (170, 180, 190),
@@ -268,7 +290,111 @@ class MotionLabWindow:
         cv2.rectangle(canvas, (1040, 45), (1265, 92), button_color, -1)
         label = "EMERGENCY STOP" if not emergency else "E-STOP LATCHED - X RESET"
         cv2.putText(canvas, label, (1050, 75), 0, 0.47, (255, 255, 255), 2)
+        self._draw_conversation(canvas, conversation, nonverbal)
         return canvas
+
+    def _draw_conversation(
+        self,
+        canvas: np.ndarray,
+        conversation: ConversationSnapshot,
+        nonverbal: NonverbalPlan | None,
+    ) -> None:
+        cv2.rectangle(canvas, (10, 900), (1270, 1090), (27, 32, 39), -1)
+        cv2.rectangle(canvas, (10, 900), (1270, 1090), (65, 75, 88), 1)
+        cv2.putText(
+            canvas,
+            "CONVERSATION",
+            (20, 925),
+            0,
+            0.58,
+            (105, 220, 245),
+            2,
+        )
+        health = conversation.model_health
+        model_label = (
+            "RUNNING"
+            if conversation.state.value == "THINKING" and health.ready
+            else "READY"
+            if health.ready
+            else "LOADING"
+            if health.detail == "not loaded"
+            else "MODEL MISSING"
+        )
+        metrics = conversation.llm_metrics
+        status = (
+            f"{conversation.state.value}   LLM {model_label} {health.name[:20]}   "
+            f"{metrics.total_latency_ms:.0f} ms  {metrics.tokens_per_second:.1f} tok/s   "
+            f"VRAM {metrics.vram_mb:.0f} MB   "
+            f"STT {conversation.stt_status}   TTS {conversation.tts_status}   "
+            f"MEMORY {conversation.memory_mode}"
+        )
+        cv2.putText(canvas, status, (180, 925), 0, 0.39, (205, 215, 225), 1, cv2.LINE_AA)
+        response_text = "" if conversation.response is None else conversation.response.speech_text
+        cv2.putText(
+            canvas,
+            _ascii_ui(f"USER: {conversation.user_text[:95] or '--'}"),
+            (20, 950),
+            0,
+            0.43,
+            (225, 220, 190),
+            1,
+            cv2.LINE_AA,
+        )
+        cv2.putText(
+            canvas,
+            _ascii_ui(f"VALE: {response_text[:95] or '--'}"),
+            (20, 974),
+            0,
+            0.43,
+            (190, 225, 205),
+            1,
+            cv2.LINE_AA,
+        )
+        cv2.putText(
+            canvas,
+            _ascii_ui(f"CONTEXT: {conversation.context_summary[:100] or '--'}"),
+            (20, 998),
+            0,
+            0.36,
+            (170, 185, 200),
+            1,
+            cv2.LINE_AA,
+        )
+        reaction = "--" if nonverbal is None else nonverbal.semantic_intent.value
+        behavior = "--" if nonverbal is None else ",".join(nonverbal.selected_behavior) or "NONE"
+        reason = "--" if nonverbal is None else nonverbal.reason
+        cv2.putText(
+            canvas,
+            _ascii_ui(f"REACTION {reaction}   BEHAVIOR {behavior[:45]}   REASON {reason[:35]}"),
+            (20, 1020),
+            0,
+            0.35,
+            (190, 190, 225),
+            1,
+            cv2.LINE_AA,
+        )
+        field_color = (
+            (70, 125, 145) if getattr(self, "conversation_input_active", False) else (65, 72, 82)
+        )
+        cv2.rectangle(canvas, (20, 1032), (1000, 1078), (15, 18, 22), -1)
+        cv2.rectangle(canvas, (20, 1032), (1000, 1078), field_color, 2)
+        entered = getattr(self, "conversation_text", "")
+        prompt = entered if entered else "Naciśnij C, wpisz pytanie i Enter"
+        cv2.putText(
+            canvas,
+            _ascii_ui(prompt[-100:]),
+            (32, 1061),
+            0,
+            0.48,
+            (220, 225, 230),
+            1,
+            cv2.LINE_AA,
+        )
+        cv2.rectangle(canvas, (1020, 1032), (1138, 1078), (55, 80, 130), -1)
+        cv2.putText(canvas, "STOP ESC", (1034, 1061), 0, 0.43, (255, 255, 255), 1)
+        mic_color = (50, 135, 85) if conversation.state.value == "LISTENING" else (70, 75, 85)
+        cv2.rectangle(canvas, (1148, 1032), (1260, 1078), mic_color, -1)
+        cv2.putText(canvas, "MIC L", (1177, 1061), 0, 0.43, (255, 255, 255), 1)
 
     def show(self, canvas: np.ndarray) -> int:
         cv2.imshow(self.NAME, canvas)
@@ -277,6 +403,38 @@ class MotionLabWindow:
     def close(self) -> None:
         cv2.destroyAllWindows()
 
+    def consume_conversation_key(self, key: int) -> bool:
+        if key < 0:
+            return False
+        if key in {ord("c"), ord("C")} and not self.conversation_input_active:
+            self.conversation_input_active = True
+            return True
+        if not self.conversation_input_active:
+            return False
+        if key in {13, 10}:
+            self._submitted_text = self.conversation_text.strip()
+            self.conversation_text = ""
+            self.conversation_input_active = False
+        elif key in {8, 127}:
+            self.conversation_text = self.conversation_text[:-1]
+        elif key == 27:
+            self.conversation_text = ""
+            self.conversation_input_active = False
+        elif 32 <= key <= 126 and len(self.conversation_text) < 240:
+            self.conversation_text += chr(key)
+        return True
+
+    def take_submitted_text(self) -> str:
+        text = self._submitted_text
+        self._submitted_text = ""
+        return text
+
     def _mouse(self, event: int, x: int, y: int, _flags: int, _param: object) -> None:
         if event == cv2.EVENT_LBUTTONDOWN and 1040 <= x <= 1265 and 45 <= y <= 92:
             self.emergency_clicked = True
+        elif event == cv2.EVENT_LBUTTONDOWN and 20 <= x <= 1000 and 1032 <= y <= 1078:
+            self.conversation_input_active = True
+        elif event == cv2.EVENT_LBUTTONDOWN and 1020 <= x <= 1138 and 1032 <= y <= 1078:
+            self.stop_speaking_clicked = True
+        elif event == cv2.EVENT_LBUTTONDOWN and 1148 <= x <= 1260 and 1032 <= y <= 1078:
+            self.microphone_clicked = True

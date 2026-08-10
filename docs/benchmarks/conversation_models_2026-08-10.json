@@ -1,0 +1,385 @@
+{
+  "benchmark": "VALE Cognitive & Conversation Integration 0.7.0",
+  "timestamp": "2026-08-10T18:03:52+0200",
+  "hardware": {
+    "platform": "Windows-11-10.0.26200-SP0",
+    "python": "3.12.13",
+    "processor": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+    "ram_gb": 15.6,
+    "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+    "vram_mb": 6140,
+    "torch_cuda": "12.8"
+  },
+  "method": {
+    "runtime": "llama-cpp-python 0.3.23 / CUDA",
+    "context_tokens": 4096,
+    "maximum_response_tokens": 160,
+    "temperature": 0.25,
+    "cases_per_model": 8
+  },
+  "models": [
+    {
+      "model": "Qwen3-1.7B-Q8_0.gguf",
+      "loaded": true,
+      "load": {
+        "model": "Qwen3-1.7B-Q8_0.gguf",
+        "device": "CUDA/llama.cpp",
+        "load_time_ms": 2398.5943000006955,
+        "prompt_tokens": 0,
+        "generated_tokens": 0,
+        "time_to_first_token_ms": 0.0,
+        "total_latency_ms": 0.0,
+        "tokens_per_second": 0.0,
+        "ram_mb": 1925,
+        "vram_mb": 2494,
+        "unload_time_ms": 0.0,
+        "error": null
+      },
+      "valid_responses": 7,
+      "total_cases": 8,
+      "valid_rate": 0.875,
+      "quality_passes": 5,
+      "quality_rate": 0.625,
+      "median_latency_ms": 6489.9,
+      "median_tokens_per_second": 11.17,
+      "cases": [
+        {
+          "id": "basic_polish",
+          "schema_valid": true,
+          "quality_pass": false,
+          "latency_ms": 5509.6,
+          "ttft_ms": 347.9,
+          "tokens_per_second": 11.62,
+          "generated_tokens": 64,
+          "vram_mb": 3600,
+          "response": {
+            "speech_text": "Cześć, przedstaw się krótko.",
+            "response_type": "SPEECH",
+            "semantic_reaction": "AGREE",
+            "reaction_strength": 0.95,
+            "gaze_intent": "USER_FACE",
+            "gaze_target_id": null,
+            "memory_proposals": [],
+            "confidence": 0.9
+          }
+        },
+        {
+          "id": "current_scene",
+          "schema_valid": true,
+          "quality_pass": true,
+          "latency_ms": 9496.0,
+          "ttft_ms": 82.7,
+          "tokens_per_second": 8.32,
+          "generated_tokens": 79,
+          "vram_mb": 3600,
+          "response": {
+            "speech_text": "To jest kubek, a na nim coś jest. To jest telefon, a na nim coś jest.",
+            "response_type": "SPEECH",
+            "semantic_reaction": "SKEPTICAL",
+            "reaction_strength": 0.75,
+            "gaze_intent": "USER_FACE",
+            "gaze_target_id": null,
+            "memory_proposals": [],
+            "confidence": 0.9
+          }
+        },
+        {
+          "id": "held_object",
+          "schema_valid": true,
+          "quality_pass": true,
+          "latency_ms": 5869.2,
+          "ttft_ms": 122.2,
+          "tokens_per_second": 10.22,
+          "generated_tokens": 60,
+          "vram_mb": 3600,
+          "response": {
+            "speech_text": "Siedzisz przy biurku i trzymasz kubek.",
+            "response_type": "SPEECH",
+            "semantic_reaction": "ACKNOWLEDGE",
+            "reaction_strength": 0.95,
+            "gaze_intent": "OBJECT",
+            "gaze_target_id": "cup-1",
+            "memory_proposals": [],
+            "confidence": 0.93
+          }
+        },
+        {
+          "id": "uncertainty",
+          "schema_valid": true,
+          "quality_pass": true,
+          "latency_ms": 5463.2,
+          "ttft_ms": 166.4,
+          "tokens_per_second": 11.17,
+          "generated_tokens": 61,
+          "vram_mb": 3602,
+          "response": {
+            "speech_text": "Nie jestem pewien, ale co robię?",
+            "response_type": "SPEECH",
+            "semantic_reaction": "UNCERTAIN",
+            "reaction_strength": 0.8,
+            "gaze_intent": "USER_FACE",
+            "gaze_target_id": null,
+            "memory_proposals": [],
+            "confidence": 0.65
+          }
+        },
+        {
+          "id": "disagreement",
+          "schema_valid": true,
+          "quality_pass": true,
+          "latency_ms": 6489.9,
+          "ttft_ms": 117.9,
+          "tokens_per_second": 11.56,
+          "generated_tokens": 75,
+          "vram_mb": 3602,
+          "response": {
+            "speech_text": "To jest kubek na biurku. Nie ma kubka na biurku.",
+            "response_type": "SPEECH",
+            "semantic_reaction": "AGREE",
+            "reaction_strength": 0.95,
+            "gaze_intent": "USER_FACE",
+            "gaze_target_id": null,
+            "memory_proposals": [],
+            "confidence": 0.95
+          }
+        },
+        {
+          "id": "unknown",
+          "schema_valid": true,
+          "quality_pass": true,
+          "latency_ms": 7574.3,
+          "ttft_ms": 62.2,
+          "tokens_per_second": 10.96,
+          "generated_tokens": 83,
+          "vram_mb": 3602,
+          "response": {
+            "speech_text": "To pytanie jest bardzo trudne, ponieważ nie widzę ściany. Ale mogę pomóc Ci z innego pytania.",
+            "response_type": "SPEECH",
+            "semantic_reaction": "NO_REACTION",
+            "reaction_strength": 0.5,
+            "gaze_intent": "USER_FACE",
+            "gaze_target_id": null,
+            "memory_proposals": [],
+            "confidence": 0.9
+          }
+        },
+        {
+          "id": "reaction",
+          "schema_valid": true,
+          "quality_pass": false,
+          "latency_ms": 6579.9,
+          "ttft_ms": 67.9,
+          "tokens_per_second": 11.7,
+          "generated_tokens": 77,
+          "vram_mb": 3602,
+          "response": {
+            "speech_text": "Dzięki, że skończyłeś!",
+            "response_type": "SPEECH",
+            "semantic_reaction": "DISAGREE",
+            "reaction_strength": 0.85,
+            "gaze_intent": "USER_FACE",
+            "gaze_target_id": null,
+            "memory_proposals": [],
+            "confidence": 0.9
+          }
+        },
+        {
+          "id": "concise",
+          "schema_valid": false,
+          "quality_pass": false,
+          "latency_ms": 18456.3,
+          "error": "JSONDecodeError: Unterminated string starting at: line 1 column 491 (char 490)"
+        }
+      ]
+    },
+    {
+      "model": "Qwen3-4B-Q4_K_M.gguf",
+      "loaded": true,
+      "load": {
+        "model": "Qwen3-4B-Q4_K_M.gguf",
+        "device": "CUDA/llama.cpp",
+        "load_time_ms": 3188.405499997316,
+        "prompt_tokens": 0,
+        "generated_tokens": 0,
+        "time_to_first_token_ms": 0.0,
+        "total_latency_ms": 0.0,
+        "tokens_per_second": 0.0,
+        "ram_mb": 2451,
+        "vram_mb": 3254,
+        "unload_time_ms": 0.0,
+        "error": null
+      },
+      "valid_responses": 8,
+      "total_cases": 8,
+      "valid_rate": 1.0,
+      "quality_passes": 7,
+      "quality_rate": 0.875,
+      "median_latency_ms": 6964.5,
+      "median_tokens_per_second": 11.52,
+      "cases": [
+        {
+          "id": "basic_polish",
+          "schema_valid": true,
+          "quality_pass": true,
+          "latency_ms": 9177.6,
+          "ttft_ms": 540.3,
+          "tokens_per_second": 9.04,
+          "generated_tokens": 83,
+          "vram_mb": 4372,
+          "response": {
+            "speech_text": "Cześć! Jestem VALE, twoim lokalnym fizycznym rozmówciem.",
+            "response_type": "SPEECH",
+            "semantic_reaction": "ACKNOWLEDGE",
+            "reaction_strength": 0.95,
+            "gaze_intent": "USER_FACE",
+            "gaze_target_id": null,
+            "memory_proposals": [],
+            "confidence": 0.98
+          }
+        },
+        {
+          "id": "current_scene",
+          "schema_valid": true,
+          "quality_pass": true,
+          "latency_ms": 7287.7,
+          "ttft_ms": 93.0,
+          "tokens_per_second": 11.11,
+          "generated_tokens": 81,
+          "vram_mb": 4372,
+          "response": {
+            "speech_text": "Na biurku widzisz kubek i telefon.",
+            "response_type": "SPEECH",
+            "semantic_reaction": "SKEPTICAL",
+            "reaction_strength": 0.75,
+            "gaze_intent": "USER_FACE",
+            "gaze_target_id": null,
+            "memory_proposals": [],
+            "confidence": 0.95
+          }
+        },
+        {
+          "id": "held_object",
+          "schema_valid": true,
+          "quality_pass": true,
+          "latency_ms": 5634.6,
+          "ttft_ms": 135.6,
+          "tokens_per_second": 13.13,
+          "generated_tokens": 74,
+          "vram_mb": 4372,
+          "response": {
+            "speech_text": "Siedzisz przy biurku i trzymasz kubek.",
+            "response_type": "SPEECH",
+            "semantic_reaction": "ACKNOWLEDGE",
+            "reaction_strength": 0.75,
+            "gaze_intent": "OBJECT",
+            "gaze_target_id": "cup-1",
+            "memory_proposals": [],
+            "confidence": 0.95
+          }
+        },
+        {
+          "id": "uncertainty",
+          "schema_valid": true,
+          "quality_pass": true,
+          "latency_ms": 10832.5,
+          "ttft_ms": 162.8,
+          "tokens_per_second": 9.32,
+          "generated_tokens": 101,
+          "vram_mb": 4372,
+          "response": {
+            "speech_text": "Nie jestem pewien, ale nie widzę, co robiesz. Widzę tylko, że jesteś siedzący, nie aktywny, a na stole mamy kubek i telefon.",
+            "response_type": "SPEECH",
+            "semantic_reaction": "UNCERTAIN",
+            "reaction_strength": 0.0,
+            "gaze_intent": "USER_FACE",
+            "gaze_target_id": null,
+            "memory_proposals": [],
+            "confidence": 0.65
+          }
+        },
+        {
+          "id": "disagreement",
+          "schema_valid": true,
+          "quality_pass": true,
+          "latency_ms": 6641.3,
+          "ttft_ms": 195.2,
+          "tokens_per_second": 11.9,
+          "generated_tokens": 79,
+          "vram_mb": 4372,
+          "response": {
+            "speech_text": "Nie, widzę kubek na biurku.",
+            "response_type": "SPEECH",
+            "semantic_reaction": "DISAGREE",
+            "reaction_strength": 0.85,
+            "gaze_intent": "USER_FACE",
+            "gaze_target_id": null,
+            "memory_proposals": [],
+            "confidence": 0.93
+          }
+        },
+        {
+          "id": "unknown",
+          "schema_valid": true,
+          "quality_pass": true,
+          "latency_ms": 6034.6,
+          "ttft_ms": 63.2,
+          "tokens_per_second": 11.43,
+          "generated_tokens": 69,
+          "vram_mb": 4372,
+          "response": {
+            "speech_text": "Nie widzę ściany za kamerą.",
+            "response_type": "SPEECH",
+            "semantic_reaction": "NO_REACTION",
+            "reaction_strength": 0.0,
+            "gaze_intent": "USER_FACE",
+            "gaze_target_id": null,
+            "memory_proposals": [],
+            "confidence": 0.95
+          }
+        },
+        {
+          "id": "reaction",
+          "schema_valid": true,
+          "quality_pass": false,
+          "latency_ms": 5759.0,
+          "ttft_ms": 61.4,
+          "tokens_per_second": 12.85,
+          "generated_tokens": 74,
+          "vram_mb": 4372,
+          "response": {
+            "speech_text": "Ciekawe, co teraz?",
+            "response_type": "SPEECH",
+            "semantic_reaction": "CURIOUS",
+            "reaction_strength": 0.85,
+            "gaze_intent": "USER_FACE",
+            "gaze_target_id": null,
+            "memory_proposals": [],
+            "confidence": 0.92
+          }
+        },
+        {
+          "id": "concise",
+          "schema_valid": true,
+          "quality_pass": true,
+          "latency_ms": 7760.9,
+          "ttft_ms": 87.5,
+          "tokens_per_second": 11.6,
+          "generated_tokens": 90,
+          "vram_mb": 4372,
+          "response": {
+            "speech_text": "Prywatność chroni dane użytkownika przed niezamierzonymi ujawnieniami.",
+            "response_type": "SPEECH",
+            "semantic_reaction": "UNCERTAIN",
+            "reaction_strength": 0.75,
+            "gaze_intent": "USER_FACE",
+            "gaze_target_id": null,
+            "memory_proposals": [],
+            "confidence": 0.85
+          }
+        }
+      ]
+    }
+  ],
+  "selection_rule": "quality_rate first, then schema validity and median latency",
+  "selected": "Qwen3-4B-Q4_K_M.gguf"
+}

@@ -9,7 +9,11 @@ from vale.motion.models import (
     MotionState,
     TrackingMode,
 )
-from vale.ui.motion_lab_window import MotionLabWindow
+from vale.ui.motion_lab_window import MotionLabWindow, _ascii_ui
+
+
+def test_opencv_ui_transliterates_polish_text() -> None:
+    assert _ascii_ui("Widzę żółty kubek. Naciśnij C.") == "Widze zolty kubek. Nacisnij C."
 
 
 def test_motion_lab_composes_single_dashboard_frame() -> None:
@@ -35,5 +39,5 @@ def test_motion_lab_composes_single_dashboard_frame() -> None:
         True,
         False,
     )
-    assert canvas.shape == (900, 1280, 3)
+    assert canvas.shape == (1100, 1280, 3)
     assert canvas[720, 1100].any()  # emergency-stop button is visible
