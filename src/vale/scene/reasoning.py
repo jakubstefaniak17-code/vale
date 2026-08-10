@@ -9,6 +9,7 @@ from vale.scene.models import (
     InteractionType,
     PointingRay,
     RelationType,
+    RelativeDepth,
     SceneChange,
     SceneChangeType,
     SceneInteraction,
@@ -106,6 +107,7 @@ class HumanObjectInteractionEngine:
         human: HumanObservation | None,
         objects: tuple[SceneObject, ...],
         timestamp: float,
+        hand_depths: tuple[RelativeDepth, ...] = (),
     ) -> tuple[SceneInteraction, ...]:
         if human is None:
             self._evidence.clear()
@@ -122,6 +124,8 @@ class HumanObjectInteractionEngine:
             )
             threshold = max(0.07, min(0.18, max(item.box.width, item.box.height) * 0.7))
             if hand_distance > threshold:
+                continue
+            if self._depth_mismatch(item.depth, hand_depths):
                 continue
             speed = abs(item.velocity[0]) + abs(item.velocity[1])
             face_distance = 9.0 if face is None else _distance((face.x, face.y), center)
@@ -164,6 +168,22 @@ class HumanObjectInteractionEngine:
                 )
             )
         return tuple(output)
+
+    @staticmethod
+    def _depth_mismatch(
+        object_depth: RelativeDepth, hand_depths: tuple[RelativeDepth, ...]
+    ) -> bool:
+        order = {
+            RelativeDepth.VERY_NEAR: 0,
+            RelativeDepth.NEAR: 1,
+            RelativeDepth.MID: 2,
+            RelativeDepth.FAR: 3,
+            RelativeDepth.BACKGROUND: 4,
+        }
+        if object_depth not in order or not hand_depths:
+            return False
+        known = [depth for depth in hand_depths if depth in order]
+        return bool(known) and min(abs(order[object_depth] - order[depth]) for depth in known) >= 2
 
     @staticmethod
     def relations(

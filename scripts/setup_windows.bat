@@ -27,7 +27,7 @@ if not defined PYTHON_CMD (
     echo [BLAD] Nie znaleziono Pythona 3.12 lub nowszego.
     echo Zainstaluj Python 3.12+ i zaznacz opcje "Add Python to PATH".
     echo Nastepnie uruchom ten plik ponownie.
-    pause
+    if not defined VALE_CHAINED pause
     exit /b 1
 )
 
@@ -60,13 +60,13 @@ echo.
 echo ========================================
 echo        INSTALACJA ZAKONCZONA POMYSLNIE
 echo ========================================
-echo Teraz uruchom START_VALE_SIMULATION.bat
-pause
+echo Teraz uruchom 2_URUCHOM_VALE.bat
+if not defined VALE_CHAINED pause
 exit /b 0
 
 :error
 echo.
 echo [BLAD] Instalacja nie zostala zakonczona.
 echo Sprawdz komunikaty powyzej i uruchom plik ponownie.
-pause
+if not defined VALE_CHAINED pause
 exit /b 1

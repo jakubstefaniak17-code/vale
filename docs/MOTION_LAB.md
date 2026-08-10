@@ -21,9 +21,9 @@ przyspieszenia i mechaniki.
 
 ## Instalacja i start na Windows
 
-1. Uruchom `SETUP_VALE.bat`.
-2. Uruchom `SELECT_VALE_CAMERA.bat` i zaakceptuj Creative Live! Cam.
-3. Uruchom `START_VALE_SIMULATION.bat`.
+1. Uruchom `1_INSTALUJ_VALE.bat` i wybierz opcję 1.
+2. W tym samym instalatorze wybierz opcję 3 i zaakceptuj Creative Live! Cam.
+3. Uruchom `2_URUCHOM_VALE.bat`.
 
 Ręcznie: `.venv\Scripts\vale-motion-lab.exe --camera 1`. Brak kamery nie zamyka
 aplikacji. Obraz ani wideo nie są zapisywane.

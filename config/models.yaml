@@ -2,7 +2,7 @@ hardware_profile:
   cpu: Intel Core i5-13420H
   ram_gb: 16
   gpu: NVIDIA RTX 4050 Laptop
-  vram_gb: 4
+  vram_gb: 6
   python: "3.12"
 
 models:
@@ -17,9 +17,9 @@ models:
   open_vocabulary:
     provider: grounding_dino
     model: IDEA-Research/grounding-dino-tiny
-    enabled: false
+    enabled: true
     event_driven: true
-    estimated_vram_mb: 1400
+    estimated_vram_mb: 900
     license: Apache-2.0
   segmentation:
     provider: sam2
@@ -31,16 +31,17 @@ models:
   depth:
     provider: depth_anything_v2
     model: depth-anything/Depth-Anything-V2-Small-hf
-    enabled: false
-    event_driven: true
-    estimated_vram_mb: 1200
+    enabled: true
+    lazy: true
+    frequency_hz: 1
+    estimated_vram_mb: 650
     license: Apache-2.0
   semantic_vision:
     provider: florence2
     model: microsoft/Florence-2-base-ft
-    enabled: false
+    enabled: true
     event_driven: true
-    estimated_vram_mb: 1800
+    estimated_vram_mb: 1600
     license: MIT
   vlm:
     provider: smolvlm2

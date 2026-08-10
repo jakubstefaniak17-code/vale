@@ -22,7 +22,7 @@ nie zastępuje testu z realną twarzą, ale potwierdza poprawne ładowanie pakie
 
 ## Procedura testu z kamerą
 
-1. Uruchom `SETUP_VALE_SCENE_AI.bat`, potem `START_VALE_SIMULATION.bat`.
+1. Uruchom `1_INSTALUJ_VALE.bat` (opcja 1), potem `2_URUCHOM_VALE.bat`.
 2. Połóż osobno kubek, butelkę, książkę, telefon i laptop; zanotuj stabilność ID.
 3. Zasłoń obiekt na 0.5 s i odsłoń; ID nie powinno natychmiast się zmienić.
 4. Wskaż obiekt wyprostowanym palcem; sprawdź promień i krótki zwrot uwagi.

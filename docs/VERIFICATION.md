@@ -1,4 +1,11 @@
-# Weryfikacja VALE 0.1.2
+# Weryfikacja VALE 0.5.1
+
+## Local AI & Social Presence V3.1
+
+Automatyczna bramka obejmuje 126 testów, Ruff, mypy strict, compileall i self-test.
+Ciężkie providery są zastępowane atrapami, dlatego CI nie wymaga GPU ani wag. Lokalnie
+`3_SPRAWDZ_VALE.bat` sprawdza CUDA, nazwę GPU, VRAM oraz SHA256 wszystkich wybranych
+modeli. Benchmark Creative Live!Cam jest opisany w `LOCAL_AI_BENCHMARKS.md`.
 
 ## Scene & World Understanding V3
 

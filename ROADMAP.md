@@ -1,5 +1,17 @@
 # Roadmap VALE
 
+## Zrealizowane — V3.1 / 0.5.1
+
+- [x] lokalna mapa głębi i kontrola planu dla interakcji,
+- [x] dynamiczny Grounding DINO uruchamiany zdarzeniowo,
+- [x] eksperymentalny SmolVLM2 z ograniczonym buforem RAM i ścisłym fallbackiem,
+- [x] lifecycle modeli, GPU arbiter i rezerwa dla przyszłej rozmowy,
+- [x] jeden Attention Manager oraz Interaction Comfort Model,
+- [x] GUI Local AI, instalator wyboru, weryfikacja SHA i benchmark sprzętowy.
+
+Rekomendacja V4: użyć `ConversationContextPacket` jako jedynego wejścia kontekstu sceny
+do osobnej warstwy dialogu. Nie przekazywać surowych klatek i nie omijać arbitra GPU.
+
 ## Zrealizowane — V3 / 0.5.0
 
 - [x] stabilne obiekty, głębokość względna, strefy i graf sceny,

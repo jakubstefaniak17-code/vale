@@ -6,8 +6,9 @@ title VALE - wybor kamery
 if not exist ".venv\Scripts\vale-camera-select.exe" (
     echo VALE nie jest jeszcze zainstalowany albo wymaga aktualizacji.
     echo Uruchamiam instalacje...
-    call "scripts\setup_windows.bat"
-    if errorlevel 1 exit /b 1
+    echo Uruchom najpierw 1_INSTALUJ_VALE.bat i wybierz opcje 1.
+    pause
+    exit /b 1
 )
 
 echo.

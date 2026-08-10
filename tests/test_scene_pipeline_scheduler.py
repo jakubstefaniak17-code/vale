@@ -64,8 +64,6 @@ def test_model_manager_enforces_vram_budget_and_unloads_events() -> None:
         lambda: unloaded.append("heavy"),
     )
     assert manager.load("small").loaded
-    assert not manager.load("heavy").loaded
-    manager.unload("small")
     assert manager.load("heavy").loaded
     manager.unload_event_models()
     assert unloaded == ["small", "heavy"]

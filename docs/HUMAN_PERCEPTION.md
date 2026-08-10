@@ -10,7 +10,7 @@ i tworzy bieżący `HumanState` oraz jednorazowe `HumanEvents`.
 
 Windows/Python 3.12 używa MediaPipe Tasks 0.10.31, Pose Landmarker Lite oraz Hand
 Landmarker. Modele są pobierane z oficjalnego Google MediaPipe Model Storage przez
-`SETUP_VALE.bat`. Licencja biblioteki to Apache 2.0. Inferencja działa lokalnie;
+`1_INSTALUJ_VALE.bat` (opcja 1). Licencja biblioteki to Apache 2.0. Inferencja działa lokalnie;
 obrazy nie są wysyłane ani zapisywane.
 
 Gdy biblioteka lub model jest niedostępny, GUI pokazuje `POSE FALLBACK V0`, a
@@ -72,9 +72,9 @@ zanotować w scenariuszach na żywo, ponieważ zależy od CPU, obrazu i oświetl
 
 ## Uruchomienie
 
-1. `SETUP_VALE.bat`
-2. `SELECT_VALE_CAMERA.bat`
-3. `START_VALE_SIMULATION.bat`
+1. `1_INSTALUJ_VALE.bat` — opcja 1
+2. `1_INSTALUJ_VALE.bat` — opcja 3, jeśli trzeba zmienić kamerę
+3. `2_URUCHOM_VALE.bat`
 
 Overlay: `1` FACE, `2` POSE, `3` HANDS, `4` EVENTS. Pozostałe klawisze V0 działają
 bez zmian.
