@@ -1,5 +1,15 @@
 # Roadmap VALE
 
+## Zrealizowane programowo — 0.7.0
+
+- [x] lokalny polski dialog tekst/głos bez chmury;
+- [x] strukturalny kontekst, response schema i grounding względem World State;
+- [x] pamięć za zgodą, usuwanie i rozdzielenie faktu od wniosku;
+- [x] semantyczne zachowania twarzy/głowy z budżetem i habituacją;
+- [x] GPU scheduling, jawne fallbacki, GUI, setup, benchmark i testy;
+- [ ] manualny test mikrofonu/głośników oraz 20 ocen naturalności;
+- [ ] fizyczna akceptacja gestów po kalibracji nieobciążonych serw.
+
 ## Zrealizowane programowo — 0.6.0
 
 - [x] jeden entrypoint `python -m vale` i jeden Unified World State;

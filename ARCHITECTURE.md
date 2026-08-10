@@ -1,4 +1,4 @@
-# Architektura VALE 0.6
+# Architektura VALE 0.7
 
 ## Jeden kanoniczny przepływ
 
@@ -24,8 +24,21 @@ HeadTrackingController (eyes-first / head-second)
 MotionPlanner (limity, prędkość, przyspieszenie)
   ↓
 MotionCommand
-  ├── SimulatorActuator → Digital Twin
-  └── SerialESP32Actuator → USB → firmware → serwa
+├── SimulatorActuator → Digital Twin
+└── SerialESP32Actuator → USB → firmware → serwa
+```
+
+Równoległa warstwa poznawcza konsumuje snapshot, ale nie omija Attention ani Plannera:
+
+```text
+UnifiedWorldState → ConversationContextPacket → Local LLM → CognitiveResponse
+  → ResponsePolicy → NonverbalBehaviorPlanner
+  ├── FaceIntent → FaceIntentArbiter → RobotFaceDisplay
+  └── HeadGestureIntent → HeadPose → Attention/Tracking → MotionPlanner → MotionCommand
+
+Microphone → VAD → faster-whisper → ConversationOrchestrator → Piper → Speakers
+                         ↕
+               structured SQLite memory
 ```
 
 Kanoniczny entrypoint to `python -m vale`; oba launchery uruchamiają właśnie ten sam

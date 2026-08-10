@@ -16,18 +16,23 @@ if not exist ".venv\Scripts\python.exe" (
     exit /b 1
 )
 
-echo [1/3] Sprawdzam podstawowe komponenty...
+echo [1/4] Sprawdzam podstawowe komponenty...
 ".venv\Scripts\vale-self-test.exe"
 if errorlevel 1 goto :error
 
 echo.
-echo [2/3] Sprawdzam pliki uruchomieniowe...
+echo [2/4] Sprawdzam pliki uruchomieniowe...
 if not exist ".venv\Scripts\vale.exe" goto :error
 if not exist ".venv\Scripts\vale-camera-select.exe" goto :error
 echo Pliki uruchomieniowe sa gotowe.
 
 echo.
-echo [3/3] Sprawdzam opcjonalne modele Local AI...
+echo [3/4] Sprawdzam lokalna rozmowe 0.7...
+".venv\Scripts\python.exe" tools\verify_conversation_ai.py
+if errorlevel 1 goto :error
+
+echo.
+echo [4/4] Sprawdzam opcjonalne modele Local AI...
 ".venv\Scripts\python.exe" -m vale.app.local_ai_verify
 if errorlevel 1 goto :error
 

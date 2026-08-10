@@ -1,12 +1,13 @@
-# VALE 0.6 — Unified Embodied Perception & Motion
+# VALE 0.7 — Cognitive Conversation & Embodied Motion
 
 VALE jest lokalnym mózgiem percepcyjno-ruchowym robota biurkowego. Jedna aplikacja
 łączy kamerę, rozpoznawanie człowieka i sceny, model świata, uwagę społeczną,
-bezpieczne planowanie ruchu oraz wymienny Digital Twin lub ESP32.
+bezpieczne planowanie ruchu, lokalną rozmowę po polsku oraz wymienny Digital Twin lub ESP32.
 
 ## Quick start — Windows
 
-1. Uruchom dwuklikiem `1_SETUP_VALE.bat` i wybierz instalację zalecaną.
+1. Uruchom dwuklikiem `1_SETUP_VALE.bat` i wybierz instalację zalecaną. Pobierze ona
+   lokalny Qwen3, polski STT, polski głos i biblioteki CUDA (około 8 GB na dysku).
 2. Uruchom dwuklikiem `2_START_VALE.bat`.
 
 Gotowe. Nie potrzebujesz PowerShella ani ręcznego wpisywania poleceń. Zwykły start
@@ -19,6 +20,9 @@ i dwóch nieobciążonych serw. Najpierw wykonuje preflight, używa wąskiego pr
 ## Co działa po jednym starcie
 
 - kamera USB, twarz, pose, dłonie i śledzenie osoby;
+- lokalna rozmowa tekstowa i głosowa po polsku, bez API key i bez chmury;
+- strukturalny kontekst sceny, pamięć za zgodą i jawne poziomy niepewności;
+- semantyczne reakcje twarzy, brwi, oczu, spojrzenia i małe gesty głowy;
 - temporalne akcje i gesty, w tym machanie i wskazywanie;
 - wykrywanie oraz stabilne ID obiektów, względna głębia i strefy;
 - Scene Graph, interakcje człowiek–obiekt, pointing i facial cues;
@@ -30,15 +34,18 @@ i dwóch nieobciążonych serw. Najpierw wykonuje preflight, używa wąskiego pr
   i zakresów mechanicznych;
 - dokładnie ten sam końcowy `MotionCommand` dla Digital Twin lub ESP32;
 - Privacy oraz zatrzaskowy E-stop z oddzielnym resetem i włączeniem ruchu;
-- metadane dla przyszłego `ConversationContextPacket`, bez surowego obrazu.
+- `ConversationContextPacket` bez surowego obrazu jako jedyne wejście sceny do LLM.
 
 ## Sterowanie w aplikacji
 
-- `Q` / `Esc` — zakończ;
+- `C` / Enter — wpisz i wyślij wiadomość;
+- `L` — mikrofon on/off; `Esc` zatrzymuje aktywną odpowiedź;
+- `Q` — zakończ;
 - `E` — zatrzaśnij E-stop;
 - `X` — zresetuj E-stop, ale pozostaw ruch wyłączony;
 - `M` — jawnie włącz ruch po resecie;
 - `P` — Privacy: zatrzymaj percepcję i ruch oraz wyczyść bufory;
+- `O` — osobna prywatność kamery; `K` — pamięć on/off;
 - `1`–`9` — warstwy diagnostyczne sceny.
 
 ## Pierwsze uruchomienie sprzętu
@@ -60,8 +67,12 @@ Software, mock transportu i firmware są weryfikowane automatycznie bez kamery, 
 i ESP32. Akceptacja fizycznego mechanizmu pozostaje osobnym testem stanowiskowym:
 `PHYSICAL ACCEPTANCE PENDING` do czasu wykonania kalibracji na realnych serwach.
 
-Rozmowa, STT, TTS, językowy LLM i osobowość nie należą do 0.6.0. Następna faza może
-korzystać wyłącznie ze strukturalnego `ConversationContextPacket`.
+Rozmowa 0.7.0 jest programowo gotowa i zweryfikowana na RTX 4050. Mediana odpowiedzi
+Qwen3 4B wynosi około 10 s; GUI i tracking pozostają w tym czasie aktywne. Fizyczna
+akceptacja serw nadal jest osobnym testem stanowiskowym.
 
 Dokumenty: [ARCHITECTURE.md](ARCHITECTURE.md), [HARDWARE.md](HARDWARE.md),
 [docs/FEATURE_MATRIX.md](docs/FEATURE_MATRIX.md) oraz [docs/PROTOCOL.md](docs/PROTOCOL.md).
+Rozmowa: [docs/CONVERSATION.md](docs/CONVERSATION.md), benchmark:
+[docs/CONVERSATION_BENCHMARK.md](docs/CONVERSATION_BENCHMARK.md), akceptacja:
+[docs/CONVERSATION_ACCEPTANCE.md](docs/CONVERSATION_ACCEPTANCE.md).

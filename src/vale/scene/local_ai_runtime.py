@@ -14,7 +14,12 @@ from vale.scene.local_ai import (
     VisualContextResult,
 )
 from vale.scene.models import ObjectDetection
-from vale.scene.scheduler import InferenceJob, LatestInferenceQueue, TaskKind
+from vale.scene.scheduler import (
+    GPUResourceArbiter,
+    InferenceJob,
+    LatestInferenceQueue,
+    TaskKind,
+)
 
 
 class LocalAIDebugMode(StrEnum):
@@ -67,10 +72,12 @@ class LocalAIController:
         grounding: GroundingDINOProvider | None = None,
         vlm: SmolVLM2Provider | None = None,
         mode: LocalAIDebugMode = LocalAIDebugMode.CORE_ONLY,
+        gpu_arbiter: GPUResourceArbiter | None = None,
     ) -> None:
         self.grounding = grounding
         self.vlm = vlm
         self.mode = mode
+        self.gpu_arbiter = gpu_arbiter
         self.frames = RamFrameBuffer()
         self.queue = LatestInferenceQueue(stale_after_seconds=8.0)
         self.queue.start()
@@ -83,6 +90,10 @@ class LocalAIController:
     ) -> None:
         if self.grounding is None:
             return
+        if self.gpu_arbiter is not None:
+            decision = self.gpu_arbiter.decide(TaskKind.VISION_SEMANTIC, 800, 0)
+            if not decision.allowed:
+                return
         provider = self.grounding
         query = ObjectQuery(labels)
         self.queue.submit(
@@ -98,6 +109,10 @@ class LocalAIController:
     def trigger_vlm(self, timestamp: float, question: str) -> None:
         if self.vlm is None:
             return
+        if self.gpu_arbiter is not None:
+            decision = self.gpu_arbiter.decide(TaskKind.VISION_VLM, 900, 0)
+            if not decision.allowed:
+                return
         provider = self.vlm
         frames = self.frames.sampled()
         self.queue.submit(

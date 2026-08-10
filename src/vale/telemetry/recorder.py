@@ -56,6 +56,13 @@ class TelemetrySample:
     pointing_target: str = ""
     expression_cue: str = ""
     scene_change: str = ""
+    conversation_state: str = "IDLE"
+    conversation_latency_ms: float = 0.0
+    stt_latency_ms: float = 0.0
+    tts_latency_ms: float = 0.0
+    conversation_reaction: str = "NO_REACTION"
+    memory_retrieved_count: int = 0
+    memory_written_count: int = 0
 
 
 class TelemetryRecorder:

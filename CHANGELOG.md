@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.7.0 — Cognitive & Conversation Integration
+
+- lokalny Qwen3 4B GGUF przez llama.cpp/CUDA i jawny model-missing/CPU fallback;
+- `ConversationContextPacket` → zamknięty `CognitiveResponse` z fail-closed walidacją;
+- faster-whisper small, energy VAD, Piper PL i tekstowy fallback;
+- automat tury, interrupt, background worker i priorytet GPU dla rozmowy;
+- strukturalna pamięć SQLite, polecenia zgody/usuwania i niepotwierdzone wnioski LLM;
+- semantyczne reakcje, osobne brwi/squint/gaze oraz małe gesty głowy przez MotionPlanner;
+- osobne Camera/Mic/Memory/Full Privacy i czyszczenie buforów;
+- panel rozmowy GUI, jeden instalator Windows, realny benchmark dwóch modeli;
+- 162 testy przed finalnym release QA; fizyczna akceptacja nadal oczekuje.
+
 ## 0.6.0 — Unified Embodied Perception & Motion
 
 - scalono V3 i V3.1 do main, a integrację wykonano na aktualnej gałęzi głównej;

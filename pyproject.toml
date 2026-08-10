@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vale-robot"
-version = "0.6.0"
-description = "VALE Unified Embodied Perception & Motion."
+version = "0.7.0"
+description = "VALE local cognitive and embodied conversation integration."
 readme = "README.md"
 requires-python = ">=3.12"
 license = { text = "Proprietary" }
@@ -38,6 +38,13 @@ local-ai = [
   "Pillow>=12.2,<13",
   "psutil>=7.2,<8",
   "num2words>=0.5.14,<1",
+]
+conversation = [
+  "faster-whisper>=1.1,<2",
+  "huggingface-hub>=1.27,<2",
+  "piper-tts>=1.4,<2",
+  "psutil>=7.2,<8",
+  "sounddevice>=0.5,<1",
 ]
 
 [project.scripts]

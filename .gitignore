@@ -38,6 +38,7 @@ models/scene/*.tflite
 models/scene/*.safetensors
 models/scene/*.bin
 models/local_ai/
+models/conversation/
 .hf-cache/
 data/local_ai/
 artifacts/
