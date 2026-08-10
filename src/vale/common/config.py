@@ -7,6 +7,16 @@ from typing import Any
 import yaml
 
 
+def _merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
+    merged = dict(base)
+    for key, value in override.items():
+        if isinstance(value, dict) and isinstance(merged.get(key), dict):
+            merged[key] = _merge(dict(merged[key]), value)
+        else:
+            merged[key] = value
+    return merged
+
+
 @dataclass(frozen=True, slots=True)
 class AxisConfig:
     minimum_deg: float
@@ -206,6 +216,7 @@ class AppConfig:
     show_camera_preview: bool
     show_robot_face: bool
     show_motion_simulation: bool
+    actuator_mode: str = "simulator"
 
 
 @dataclass(frozen=True, slots=True)
@@ -214,6 +225,22 @@ class SerialConfig:
     baudrate: int
     command_rate_hz: int
     timeout_seconds: float
+    connect_timeout_seconds: float = 3.0
+    reconnect_interval_seconds: float = 2.0
+    heartbeat_interval_seconds: float = 0.25
+    protocol_version: int = 2
+
+    def validate(self) -> None:
+        if not self.port:
+            raise ValueError("serial.port cannot be empty")
+        if self.baudrate <= 0 or self.command_rate_hz <= 0:
+            raise ValueError("serial baudrate and command_rate_hz must be positive")
+        if self.timeout_seconds <= 0 or self.connect_timeout_seconds <= 0:
+            raise ValueError("serial timeouts must be positive")
+        if self.reconnect_interval_seconds <= 0 or self.heartbeat_interval_seconds <= 0:
+            raise ValueError("serial reconnect and heartbeat intervals must be positive")
+        if self.protocol_version < 1:
+            raise ValueError("serial.protocol_version must be positive")
 
 
 @dataclass(frozen=True, slots=True)
@@ -280,6 +307,14 @@ def load_config(path: str | Path) -> ValeConfig:
         raw = yaml.safe_load(handle)
     if not isinstance(raw, dict):
         raise ValueError("Configuration root must be a mapping")
+    inherited = raw.pop("extends", None)
+    if inherited is not None:
+        inherited_path = (config_path.parent / str(inherited)).resolve()
+        with inherited_path.open("r", encoding="utf-8") as handle:
+            parent = yaml.safe_load(handle)
+        if not isinstance(parent, dict):
+            raise ValueError("Inherited configuration root must be a mapping")
+        raw = _merge(parent, raw)
 
     motion_raw = dict(raw["motion"])
     motion = MotionConfig(
@@ -301,9 +336,14 @@ def load_config(path: str | Path) -> ValeConfig:
     understanding.validate()
     scene = SceneConfig(**raw.get("scene", {}))
     scene.validate()
+    app = AppConfig(**raw["app"])
+    if app.actuator_mode not in {"simulator", "serial_esp32"}:
+        raise ValueError("app.actuator_mode must be simulator or serial_esp32")
+    serial = SerialConfig(**raw["serial"])
+    serial.validate()
     return ValeConfig(
-        app=AppConfig(**raw["app"]),
-        serial=SerialConfig(**raw["serial"]),
+        app=app,
+        serial=serial,
         motion=motion,
         vision=vision,
         face=FaceConfig(**raw["face"]),

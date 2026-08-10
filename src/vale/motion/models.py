@@ -56,6 +56,15 @@ class MotionState:
     acceleration: HeadAcceleration
     moving: bool
 
+    @property
+    def commanded_pose(self) -> HeadPose:
+        return self.desired_pose
+
+    @property
+    def estimated_pose(self) -> HeadPose:
+        """Estimated pose only; hobby servos do not provide position feedback."""
+        return self.actual_pose
+
 
 @dataclass(frozen=True, slots=True)
 class TrackingOutput:

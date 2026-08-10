@@ -1,5 +1,19 @@
 # Roadmap VALE
 
+## Zrealizowane programowo — 0.6.0
+
+- [x] jeden entrypoint `python -m vale` i jeden Unified World State;
+- [x] pełne V3.1 → Attention → MotionPlanner → wymienny Simulator/ESP32;
+- [x] wspólny finalny MotionCommand i Digital Twin;
+- [x] zatrzaskowy E-stop, jawne enable, heartbeat, reconnect fail-closed i watchdog;
+- [x] firmware protocol v2, sekwencje, limity, neutral i udana kompilacja PlatformIO;
+- [x] SAFE_BENCH_TEST, kreator kalibracji i trzy czytelne launchery Windows;
+- [x] strukturalny ConversationContextPacket dla przyszłej fazy.
+
+Przed montażem mechaniki pozostają testy stanowiskowe nieobciążonych serw, kierunków,
+limitów i utraty USB. Następny etap programowy: Conversation & Cognitive Integration,
+ale dopiero po fizycznej akceptacji ruchu.
+
 ## Zrealizowane — V3.1 / 0.5.1
 
 - [x] lokalna mapa głębi i kontrola planu dla interakcji,

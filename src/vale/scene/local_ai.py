@@ -15,6 +15,11 @@ import numpy as np
 from vale.scene.models import BoundingBox, Evidence, EvidenceType, ObjectDetection, RelativeDepth
 
 
+def _load_processor(factory: Any, model_source: str) -> Any:
+    """Normalize optional Transformers factories across typed and untyped releases."""
+    return factory.from_pretrained(model_source)
+
+
 @dataclass(frozen=True, slots=True)
 class LocalInferenceMetrics:
     model: str
@@ -82,9 +87,7 @@ class DepthAnythingV2Provider:
             return True
         from transformers import AutoImageProcessor, AutoModelForDepthEstimation
 
-        self._processor = AutoImageProcessor.from_pretrained(  # type: ignore[no-untyped-call]
-            self.model_source
-        )
+        self._processor = _load_processor(AutoImageProcessor, self.model_source)
         self._model = AutoModelForDepthEstimation.from_pretrained(self.model_source)
         self._model.to(self.device).eval()
         return True
@@ -227,9 +230,7 @@ class GroundingDINOProvider:
             return True
         from transformers import AutoModelForZeroShotObjectDetection, AutoProcessor
 
-        self._processor = AutoProcessor.from_pretrained(  # type: ignore[no-untyped-call]
-            self.model_source
-        )
+        self._processor = _load_processor(AutoProcessor, self.model_source)
         self._model = AutoModelForZeroShotObjectDetection.from_pretrained(self.model_source)
         self._model.to(self.device).eval()
         return True
@@ -431,9 +432,7 @@ class SmolVLM2Provider:
         from transformers import AutoModelForImageTextToText, AutoProcessor
 
         dtype = torch.float16 if self.device == "cuda" else torch.float32
-        self._processor = AutoProcessor.from_pretrained(  # type: ignore[no-untyped-call]
-            self.model_source
-        )
+        self._processor = _load_processor(AutoProcessor, self.model_source)
         self._model = AutoModelForImageTextToText.from_pretrained(
             self.model_source, torch_dtype=dtype
         )

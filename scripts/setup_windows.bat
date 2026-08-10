@@ -60,7 +60,7 @@ echo.
 echo ========================================
 echo        INSTALACJA ZAKONCZONA POMYSLNIE
 echo ========================================
-echo Teraz uruchom 2_URUCHOM_VALE.bat
+echo Teraz uruchom 2_START_VALE.bat
 if not defined VALE_CHAINED pause
 exit /b 0
 

@@ -37,6 +37,10 @@ class LocalAIStatus:
     last_inference: str = "none"
     last_latency_ms: float = 0.0
     last_error: str | None = None
+    depth_status: str = "FALLBACK"
+    grounding_status: str = "OFF"
+    vlm_status: str = "OFF"
+    vram_budget_mb: int = 0
 
 
 def gpu_status() -> tuple[str, int, int]:
@@ -139,6 +143,10 @@ class LocalAIController:
             "none" if latest is None else latest.key,
             0.0 if latest is None else max(0.0, (latest.completed_at - latest.timestamp) * 1000.0),
             None if latest is None else latest.error,
+            "FALLBACK",
+            "READY" if self.grounding is not None else "OFF",
+            "READY" if self.vlm is not None else "OFF",
+            0,
         )
 
     def clear(self) -> None:

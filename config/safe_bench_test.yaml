@@ -1,0 +1,22 @@
+# SAFE_BENCH_TEST: first physical tests only, with unloaded servos.
+# Adjust neutral, limits and inversion to your mechanism before mounting the head.
+extends: default.yaml
+
+app:
+  simulation: false
+  actuator_mode: serial_esp32
+
+motion:
+  pan:
+    minimum_deg: 87.0
+    maximum_deg: 93.0
+    neutral_deg: 90.0
+    invert: false
+  tilt:
+    minimum_deg: 87.0
+    maximum_deg: 93.0
+    neutral_deg: 90.0
+    invert: false
+  maximum_speed_deg_per_second: 8.0
+  maximum_acceleration_deg_per_second2: 20.0
+  neutral_return_speed_deg_per_second: 4.0

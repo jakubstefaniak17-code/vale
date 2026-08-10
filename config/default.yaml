@@ -8,12 +8,17 @@ app:
   show_camera_preview: true
   show_robot_face: true
   show_motion_simulation: true
+  actuator_mode: simulator
 
 serial:
   port: COM3
   baudrate: 115200
   command_rate_hz: 20
   timeout_seconds: 0.5
+  connect_timeout_seconds: 3.0
+  reconnect_interval_seconds: 2.0
+  heartbeat_interval_seconds: 0.25
+  protocol_version: 2
 
 motion:
   pan:

@@ -4,9 +4,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ENTRYPOINTS = {
-    "1_INSTALUJ_VALE.bat",
-    "2_URUCHOM_VALE.bat",
-    "3_SPRAWDZ_VALE.bat",
+    "1_SETUP_VALE.bat",
+    "2_START_VALE.bat",
+    "3_START_VALE_HARDWARE.bat",
 }
 
 
@@ -22,9 +22,9 @@ def test_readme_describes_entrypoints_in_order() -> None:
 
 def test_entrypoints_delegate_to_existing_scripts() -> None:
     expected_targets = {
-        "1_INSTALUJ_VALE.bat": ("scripts\\setup_windows.bat", "scripts\\setup_local_ai.bat"),
-        "2_URUCHOM_VALE.bat": ("scripts\\run_motion_lab.bat",),
-        "3_SPRAWDZ_VALE.bat": ("scripts\\check_installation.bat",),
+        "1_SETUP_VALE.bat": ("scripts\\setup_windows.bat", "scripts\\setup_local_ai.bat"),
+        "2_START_VALE.bat": ("scripts\\run_vale.bat",),
+        "3_START_VALE_HARDWARE.bat": ("-m vale", "--hardware", "--preflight"),
     }
     for entrypoint, targets in expected_targets.items():
         content = (ROOT / entrypoint).read_text(encoding="utf-8")

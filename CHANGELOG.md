@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.0 — Unified Embodied Perception & Motion
+
+- scalono V3 i V3.1 do main, a integrację wykonano na aktualnej gałęzi głównej;
+- utworzono jeden kanoniczny pipeline i `UnifiedWorldState`;
+- podłączono pełną uwagę V3.1 do wspólnego Motion Plannera oraz Simulator/ESP32;
+- dodano zatrzaskowy E-stop, jawny reset/enable, heartbeat, preflight i fail-closed reconnect;
+- wprowadzono firmware protocol v2 z sekwencjami, watchdogiem, limitem i neutralem;
+- dodano SAFE_BENCH_TEST, kalibrację ±1°, builder firmware i trzy launchery Windows;
+- rozszerzono GUI, Local AI status, metadata-only ConversationContextPacket i testy;
+- rozmowa, STT, TTS i LLM pozostają poza tym wydaniem.
+
 ## 0.5.1 — Local AI & Social Presence Lab V3.1
 
 - rzeczywisty Depth Anything V2 Small z regionową medianą i zgodnością głębi interakcji,

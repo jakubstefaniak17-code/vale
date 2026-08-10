@@ -77,6 +77,10 @@ def main() -> None:
         0,
         "depth",
         66.0,
+        depth_status="AI",
+        grounding_status="READY",
+        vlm_status="READY",
+        vram_budget_mb=config.scene.vram_budget_mb,
     )
     scene = SceneSnapshot(
         timestamp=time.monotonic(),

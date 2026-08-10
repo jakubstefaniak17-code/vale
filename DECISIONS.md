@@ -129,3 +129,13 @@ Po pierwszym teście użytkownika pojedyncza kaskada frontalna została rozszerz
 ## ADR-010: lokalny wybór kamery poza konfiguracją śledzoną przez Git
 
 Wybrany indeks kamery jest zapisywany w `.vale-camera-index`, który znajduje się w `.gitignore`. Dzięki temu użytkownik może wybrać Creative Live!Cam bez modyfikowania `config/default.yaml` i bez tworzenia zmian widocznych w GitHub Desktop. Argument `--camera` nadal ma najwyższy priorytet.
+# ADR-019: jedna kanoniczna ścieżka percepcja–ruch w 0.6.0
+
+- `python -m vale` jest jedyną normalną aplikacją użytkownika.
+- V3.1, Social Presence i Attention kończą się w jednym Motion Plannerze.
+- Simulator i ESP32 są wymiennymi końcówkami tego samego finalnego MotionCommand.
+- E-stop jest zatrzaskowy, reset nie oznacza enable, reconnect zawsze wyłącza ruch.
+- Firmware v2 wymaga sekwencji, heartbeat i watchdog 750 ms; ponownie ogranicza kąty.
+- Hobby serwo ma tylko pozycję zadaną i estymowaną, bez deklaracji closed-loop.
+- Sprzęt startuje z SAFE_BENCH_TEST lub świadomie zapisanego profilu kalibracji.
+- Conversation V4 może konsumować tylko metadata-only ConversationContextPacket.

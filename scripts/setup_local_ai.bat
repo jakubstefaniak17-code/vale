@@ -30,7 +30,7 @@ echo [2/3] Instaluje komponenty Local AI...
 if errorlevel 1 goto :install_error
 
 echo [3/3] Wybierz modele, ktore chcesz pobrac...
-".venv\Scripts\python.exe" -m vale.app.local_ai_setup
+".venv\Scripts\python.exe" -m vale.app.local_ai_setup %1
 if errorlevel 1 goto :install_error
 
 echo.

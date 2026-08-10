@@ -7,6 +7,9 @@ __pycache__/
 .coverage
 htmlcov/
 .venv/
+.platformio-venv/
+.platformio-core/
+firmware/esp32/.pio/
 venv/
 .env
 *.log
