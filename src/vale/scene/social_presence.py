@@ -10,6 +10,8 @@ class UnifiedAttentionTargetType(StrEnum):
     USER_FACE = "USER_FACE"
     USER_BODY = "USER_BODY"
     USER_HANDS = "USER_HANDS"
+    USER_HAND_LEFT = "USER_HAND_LEFT"
+    USER_HAND_RIGHT = "USER_HAND_RIGHT"
     POINTED_OBJECT = "POINTED_OBJECT"
     HELD_OBJECT = "HELD_OBJECT"
     NEW_OBJECT = "NEW_OBJECT"
@@ -32,8 +34,11 @@ class UnifiedAttentionTarget:
 class AttentionManager:
     """The only owner of social attention selection; motion remains downstream."""
 
-    def __init__(self) -> None:
+    def __init__(self, minimum_hold_seconds: float = 0.35, switch_margin: float = 0.12) -> None:
         self._target: UnifiedAttentionTarget | None = None
+        self.minimum_hold_seconds = minimum_hold_seconds
+        self.switch_margin = switch_margin
+        self._selected_at = float("-inf")
 
     @property
     def target(self) -> UnifiedAttentionTarget | None:
@@ -54,22 +59,45 @@ class AttentionManager:
                 "no relevant social target",
             )
             return self._target
-        priority = {
-            UnifiedAttentionTargetType.LOOK_AWAY: 90,
-            UnifiedAttentionTargetType.POINTED_OBJECT: 80,
-            UnifiedAttentionTargetType.HELD_OBJECT: 70,
-            UnifiedAttentionTargetType.USER_HANDS: 60,
-            UnifiedAttentionTargetType.USER_FACE: 50,
-            UnifiedAttentionTargetType.NEW_OBJECT: 40,
-            UnifiedAttentionTargetType.USER_BODY: 30,
-            UnifiedAttentionTargetType.SCENE_REGION: 20,
+        priority = self.priorities()
+        winner = max(valid, key=lambda item: (priority[item.type], item.confidence))
+        current = self._target
+        if current is not None and current.expires_at >= now:
+            held_for = now - self._selected_at
+            current_priority = priority[current.type]
+            winner_priority = priority[winner.type]
+            should_hold = (
+                held_for < self.minimum_hold_seconds and winner_priority <= current_priority
+            )
+            weak_switch = (
+                winner_priority == current_priority
+                and winner.confidence < current.confidence + self.switch_margin
+            )
+            if should_hold or weak_switch:
+                return current
+        self._target = winner
+        self._selected_at = now
+        return self._target
+
+    @staticmethod
+    def priorities() -> dict[UnifiedAttentionTargetType, int]:
+        return {
+            UnifiedAttentionTargetType.LOOK_AWAY: 110,
+            UnifiedAttentionTargetType.POINTED_OBJECT: 100,
+            UnifiedAttentionTargetType.USER_HANDS: 95,
+            UnifiedAttentionTargetType.USER_HAND_LEFT: 95,
+            UnifiedAttentionTargetType.USER_HAND_RIGHT: 95,
+            UnifiedAttentionTargetType.HELD_OBJECT: 94,
+            UnifiedAttentionTargetType.NEW_OBJECT: 92,
+            UnifiedAttentionTargetType.USER_FACE: 90,
+            UnifiedAttentionTargetType.USER_BODY: 70,
+            UnifiedAttentionTargetType.SCENE_REGION: 60,
             UnifiedAttentionTargetType.NEUTRAL: 10,
         }
-        self._target = max(valid, key=lambda item: (priority[item.type], item.confidence))
-        return self._target
 
     def clear(self) -> None:
         self._target = None
+        self._selected_at = float("-inf")
 
 
 @dataclass(frozen=True, slots=True)

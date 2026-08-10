@@ -17,8 +17,12 @@ from vale.behavior.states import SystemState
 from vale.common.config import MotionConfig, ValeConfig, load_config
 from vale.face.display import RobotFaceDisplay
 from vale.face.gaze import EyeHeadCoordinator
+from vale.hardware.actuator import Actuator
+from vale.hardware.esp32_serial import SerialESP32Actuator
 from vale.hardware.simulator import SimulatorActuator
-from vale.motion.models import FaceObservation, MotionCommand, MotionState, TrackingMode
+from vale.motion.dispatch import plan_and_dispatch
+from vale.motion.models import FaceObservation, MotionState, TrackingMode
+from vale.motion.planner import MotionPlanner
 from vale.motion.tracking_controller import HeadTrackingController
 from vale.motion.visualizer import MotionVisualizer
 from vale.perception.models import (
@@ -85,10 +89,20 @@ _LOGGER = logging.getLogger(__name__)
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="VALE Local AI & Social Presence Lab V3.1")
+    parser = argparse.ArgumentParser(description="VALE Unified Embodied Perception & Motion 0.6")
     parser.add_argument("--config", type=Path, default=Path("config/default.yaml"))
     parser.add_argument("--camera", type=int)
     parser.add_argument("--video", type=str)
+    actuator = parser.add_mutually_exclusive_group()
+    actuator.add_argument("--simulation", action="store_true")
+    actuator.add_argument("--hardware", action="store_true")
+    parser.add_argument("--port", help="ESP32 serial port, e.g. COM5")
+    parser.add_argument(
+        "--enable-motion",
+        action="store_true",
+        help="Explicitly enable motion after a successful hardware preflight",
+    )
+    parser.add_argument("--preflight", action="store_true", help="Check ESP32 and exit safely")
     parser.add_argument("--debug", action="store_true")
     return parser
 
@@ -169,7 +183,16 @@ def _camera_panel(
 
 
 class MotionLab:
-    def __init__(self, config: ValeConfig, camera_index: int, video: str | None) -> None:
+    """Canonical VALE application from camera through one planner to one actuator."""
+
+    def __init__(
+        self,
+        config: ValeConfig,
+        camera_index: int,
+        video: str | None,
+        actuator: Actuator | None = None,
+        enable_motion: bool = True,
+    ) -> None:
         self.config = config
         self.source: int | str = camera_index if video is None else video
         self.detector = build_face_detector(config.vision)
@@ -190,7 +213,10 @@ class MotionLab:
             config.attention.minimum_move_interval_seconds,
         )
         self.tracker = HeadTrackingController(config.motion)
-        self.actuator = SimulatorActuator(config.motion)
+        self.actuator: Actuator = actuator or SimulatorActuator(config.motion)
+        self.planner = MotionPlanner(config.motion)
+        self._enable_motion_at_start = enable_motion
+        self.motion_enabled = False
         self.face = RobotFaceDisplay(config.face)
         self.gaze = EyeHeadCoordinator(config.attention.eye_head_coordination)
         self.human_attention = BehaviorAttentionAdapter()
@@ -216,6 +242,7 @@ class MotionLab:
             if config.scene.depth_provider == "depth_anything_v2" and depth_model.is_dir()
             else ApproximateRelativeDepthProvider()
         )
+        self.depth_ai_active = isinstance(depth_provider, DepthAnythingV2Provider)
         self.scene_pipeline = SceneUnderstandingPipeline(
             object_detector,
             depth_provider,
@@ -301,6 +328,14 @@ class MotionLab:
 
     def run(self) -> None:
         self.actuator.connect()
+        if self._enable_motion_at_start:
+            health = self.actuator.health()
+            if bool(health.get("estop_latched", False)):
+                self.actuator.reset_estop()
+            self.actuator.enable_motion()
+            self.motion_enabled = True
+        else:
+            self.actuator.disable_motion()
         self.worker.start()
         self.human_worker.start()
         self.understanding_worker.start()
@@ -309,10 +344,11 @@ class MotionLab:
         self.understanding_worker.set_enabled(self.config.understanding.enabled)
         previous = time.monotonic()
         last_telemetry = 0.0
-        motion = self.actuator.planner.update(self.tracker.desired_pose, 0.02)
+        motion = self.planner.update(self.tracker.desired_pose, 0.02)
         try:
             while True:
                 now = time.monotonic()
+                self.actuator.poll(now)
                 dt = max(0.001, min(0.1, now - previous))
                 previous = now
                 snapshot = self.worker.snapshot()
@@ -408,14 +444,6 @@ class MotionLab:
                     now,
                     human_observation is not None,
                 )
-                self.world_model.update(
-                    now,
-                    understanding_snapshot.state,
-                    scene_snapshot,
-                    scene_decision,
-                    human_target,
-                    self.privacy,
-                )
                 observation = self._attention_observation(
                     detection, human_target, human_observation, now
                 )
@@ -425,7 +453,7 @@ class MotionLab:
 
                 tuned = _motion_from_tuning(self.config.motion, self.window.tuning())
                 self.tracker.config = tuned
-                self.actuator.planner.config = tuned
+                self.planner.config = tuned
                 desired, error_x, error_y = self.tracker.update(
                     decision.observation,
                     decision.should_move_head,
@@ -441,8 +469,37 @@ class MotionLab:
                 self.system_state = self._state(
                     snapshot.camera_active, observation, decision.state, returning
                 )
-                command = MotionCommand(now, desired.pan_deg, desired.tilt_deg, self.emergency)
-                motion = self.actuator.set_pose(command, dt)
+                health = self.actuator.health()
+                can_move = (
+                    self.motion_enabled
+                    and not self.emergency
+                    and not self.privacy
+                    and bool(health.get("connected", False))
+                    and bool(health.get("motion_enabled", False))
+                    and not bool(health.get("estop_latched", False))
+                )
+                motion, _command = plan_and_dispatch(
+                    self.planner,
+                    self.actuator,
+                    desired,
+                    now,
+                    dt,
+                    can_move,
+                    returning,
+                )
+                self.world_model.update_unified(
+                    now,
+                    understanding_snapshot.state,
+                    scene_snapshot,
+                    scene_decision,
+                    human_target,
+                    self.social_attention.target,
+                    self.system_state.value,
+                    motion,
+                    self.actuator.health(),
+                    understanding_snapshot.events,
+                    self.privacy,
+                )
                 gaze_x = error_x if human_target is None else human_target.gaze_x
                 gaze_y = error_y if human_target is None else human_target.gaze_y
                 gaze = self.gaze.update(gaze_x, gaze_y, motion.moving)
@@ -513,6 +570,11 @@ class MotionLab:
                         )
                     )
                     self._last_naturalness_at = now
+                local_ai_status = replace(
+                    self.local_ai.status(),
+                    depth_status="AI" if self.depth_ai_active else "FALLBACK",
+                    vram_budget_mb=self.config.scene.vram_budget_mb,
+                )
                 canvas = self.window.draw(
                     panel,
                     twin_frame,
@@ -539,7 +601,14 @@ class MotionLab:
                     understanding_snapshot.events,
                     understanding_snapshot.metrics,
                     scene_snapshot,
-                    self.local_ai.status(),
+                    local_ai_status,
+                    motion_enabled=self.motion_enabled,
+                    actuator_health=self.actuator.health(),
+                    attention_reason=(
+                        ""
+                        if self.social_attention.target is None
+                        else self.social_attention.target.reason
+                    ),
                 )
                 key = self.window.show(canvas)
                 if self.window.emergency_clicked:
@@ -598,9 +667,10 @@ class MotionLab:
             target_type = (
                 UnifiedAttentionTargetType.USER_FACE
                 if human_target.type in {AttentionTargetType.FACE, AttentionTargetType.HEAD}
-                else UnifiedAttentionTargetType.USER_HANDS
-                if human_target.type
-                in {AttentionTargetType.LEFT_HAND, AttentionTargetType.RIGHT_HAND}
+                else UnifiedAttentionTargetType.USER_HAND_LEFT
+                if human_target.type is AttentionTargetType.LEFT_HAND
+                else UnifiedAttentionTargetType.USER_HAND_RIGHT
+                if human_target.type is AttentionTargetType.RIGHT_HAND
                 else UnifiedAttentionTargetType.USER_BODY
             )
             candidates.append(
@@ -655,6 +725,8 @@ class MotionLab:
             UnifiedAttentionTargetType.USER_FACE: AttentionTargetType.FACE,
             UnifiedAttentionTargetType.USER_BODY: AttentionTargetType.BODY_CENTER,
             UnifiedAttentionTargetType.USER_HANDS: AttentionTargetType.LEFT_HAND,
+            UnifiedAttentionTargetType.USER_HAND_LEFT: AttentionTargetType.LEFT_HAND,
+            UnifiedAttentionTargetType.USER_HAND_RIGHT: AttentionTargetType.RIGHT_HAND,
             UnifiedAttentionTargetType.POINTED_OBJECT: AttentionTargetType.POINTING_TARGET,
             UnifiedAttentionTargetType.HELD_OBJECT: AttentionTargetType.OBJECT,
             UnifiedAttentionTargetType.NEW_OBJECT: AttentionTargetType.OBJECT,
@@ -785,14 +857,28 @@ class MotionLab:
         elif key == ord("d"):
             self.window.reset_defaults()
         elif key == ord("e"):
-            self.emergency = not self.emergency
+            self.emergency = True
+            self.motion_enabled = False
+            self.planner.emergency_stop()
+            self.actuator.stop()
+        elif key == ord("x"):
             if self.emergency:
-                self.actuator.stop()
-            else:
-                self.actuator.resume()
+                with contextlib.suppress(RuntimeError):
+                    self.actuator.reset_estop()
+                    self.emergency = False
+                    self.motion_enabled = False
+        elif key == ord("m"):
+            if not self.emergency and not self.privacy:
+                with contextlib.suppress(RuntimeError):
+                    self.actuator.enable_motion()
+                    self.planner.reset_stop()
+                    self.motion_enabled = True
         elif key == ord("p"):
             self.privacy = not self.privacy
             if self.privacy:
+                self.motion_enabled = False
+                self.planner.emergency_stop()
+                self.actuator.disable_motion()
                 self.human_worker.set_enabled(False)
                 self.understanding_worker.set_enabled(False)
                 self.scene_worker.set_enabled(False)
@@ -845,11 +931,57 @@ def main() -> None:
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
     config = load_config(args.config)
+    use_hardware = args.hardware or (
+        not args.simulation and config.app.actuator_mode == "serial_esp32"
+    )
+    if args.port:
+        config = replace(config, serial=replace(config.serial, port=args.port))
+    selected_actuator: Actuator = (
+        SerialESP32Actuator(config.serial, config.motion)
+        if use_hardware
+        else SimulatorActuator(config.motion)
+    )
+    if args.preflight:
+        if not use_hardware:
+            raise SystemExit("--preflight requires --hardware")
+        try:
+            selected_actuator.connect()
+            health = selected_actuator.health()
+            print("VALE HARDWARE PRE-FLIGHT")
+            for key, value in health.items():
+                print(f"{key}: {value}")
+            if not bool(health.get("connected")) or not bool(health.get("compatible")):
+                raise SystemExit("ESP32 NOT READY")
+            print("MOTION: DISABLED")
+            print("PRE-FLIGHT PASSED")
+        except RuntimeError as exc:
+            raise SystemExit(f"ESP32 NOT CONNECTED: {exc}") from exc
+        finally:
+            selected_actuator.close()
+        return
     saved = read_camera_index()
     camera_index = args.camera if args.camera is not None else saved
     if camera_index is None:
         camera_index = config.app.camera_index
-    MotionLab(config, camera_index, args.video).run()
+    if use_hardware and not args.enable_motion:
+        raise SystemExit(
+            "Hardware preflight completed but motion is disabled. "
+            "Use 3_START_VALE_HARDWARE.bat for explicit ENABLE MOTION."
+        )
+    application = MotionLab(
+        config,
+        camera_index,
+        args.video,
+        selected_actuator,
+        enable_motion=(not use_hardware or args.enable_motion),
+    )
+    try:
+        application.run()
+    except RuntimeError as exc:
+        selected_actuator.close()
+        if use_hardware:
+            raise SystemExit(f"ESP32 NOT CONNECTED OR MOTION NOT SAFE: {exc}") from exc
+        raise
 
 
 if __name__ == "__main__":

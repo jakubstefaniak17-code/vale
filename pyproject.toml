@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vale-robot"
-version = "0.5.1"
-description = "VALE Local AI & Social Presence Lab: on-device scene intelligence and natural attention."
+version = "0.6.0"
+description = "VALE Unified Embodied Perception & Motion."
 readme = "README.md"
 requires-python = ">=3.12"
 license = { text = "Proprietary" }
@@ -41,11 +41,12 @@ local-ai = [
 ]
 
 [project.scripts]
-vale = "vale.app.main:main"
+vale = "vale.app.motion_lab:main"
 vale-calibrate = "vale.app.calibrate:main"
 vale-self-test = "vale.app.self_test:main"
 vale-camera-select = "vale.app.camera_select:main"
 vale-motion-lab = "vale.app.motion_lab:main"
+vale-legacy-v0 = "vale.app.main:main"
 vale-local-ai-verify = "vale.app.local_ai_verify:main"
 vale-model-benchmark = "vale.app.model_benchmark:main"
 

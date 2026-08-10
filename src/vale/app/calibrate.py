@@ -1,17 +1,14 @@
 from __future__ import annotations
 
 import argparse
-import logging
+from dataclasses import asdict, replace
 from pathlib import Path
 
-import cv2
-import numpy as np
+import yaml
 
-from vale.common.config import AxisConfig, SerialConfig, load_config
-from vale.hardware.base import HeadController
-from vale.hardware.serial_servo import SerialHeadController
-from vale.hardware.simulated import SimulatedHeadController
-from vale.motion.models import HeadPose
+from vale.common.config import AxisConfig, ValeConfig, load_config
+from vale.hardware.esp32_serial import SerialESP32Actuator
+from vale.motion.models import MotionCommand
 
 
 def _clamp(value: float, axis: AxisConfig) -> float:
@@ -19,92 +16,115 @@ def _clamp(value: float, axis: AxisConfig) -> float:
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Safely calibrate VALE pan/tilt axes")
-    parser.add_argument("--config", type=Path, default=Path("config/default.yaml"))
+    parser = argparse.ArgumentParser(description="VALE safe unloaded-servo calibration wizard")
+    parser.add_argument("--config", type=Path, default=Path("config/safe_bench_test.yaml"))
+    parser.add_argument("--output", type=Path, default=Path("config/hardware_calibrated.yaml"))
     parser.add_argument("--port", help="ESP32 serial port, e.g. COM4")
-    parser.add_argument("--simulation", action="store_true")
-    parser.add_argument("--step", type=float, default=1.0, help="Angle step in degrees")
     return parser
 
 
-def _draw(pose: HeadPose, width: int = 640, height: int = 360) -> np.ndarray:
-    canvas = np.zeros((height, width, 3), dtype=np.uint8)
-    lines = [
-        "VALE SAFE CALIBRATION",
-        f"PAN  {pose.pan_deg:6.1f} deg",
-        f"TILT {pose.tilt_deg:6.1f} deg",
-        "Arrows: move | C: neutral | E: emergency stop | Q: quit",
-    ]
-    for index, line in enumerate(lines):
-        cv2.putText(
-            canvas,
-            line,
-            (28, 62 + index * 64),
-            cv2.FONT_HERSHEY_SIMPLEX,
-            0.72 if index else 0.9,
-            (230, 230, 230),
-            2,
-            cv2.LINE_AA,
-        )
-    return canvas
+def _ask_float(label: str, default: float) -> float:
+    raw = input(f"{label} [{default:.1f}]: ").strip()
+    return default if not raw else float(raw.replace(",", "."))
 
 
-def _build_controller(simulation: bool, config: SerialConfig) -> HeadController:
-    if simulation:
-        return SimulatedHeadController()
-    return SerialHeadController(config)
+def _ask_bool(label: str, default: bool) -> bool:
+    default_text = "Y" if default else "N"
+    raw = input(f"{label} [Y/N, {default_text}]: ").strip().lower()
+    if not raw:
+        return default
+    if raw not in {"y", "yes", "t", "tak", "n", "no", "nie"}:
+        raise ValueError("Expected Y or N")
+    return raw in {"y", "yes", "t", "tak"}
+
+
+def _axis(label: str, current: AxisConfig, neutral: float) -> AxisConfig:
+    print(f"\nFinal safe limits for {label} (no automatic sweep):")
+    minimum = _ask_float(f"{label}_min", current.minimum_deg)
+    maximum = _ask_float(f"{label}_max", current.maximum_deg)
+    inverted = _ask_bool(f"{label}_inverted", current.invert)
+    axis = replace(
+        current,
+        minimum_deg=minimum,
+        maximum_deg=maximum,
+        neutral_deg=neutral,
+        invert=inverted,
+    )
+    axis.validate(label.lower())
+    return axis
+
+
+def _save(config: ValeConfig, output: Path) -> None:
+    payload = asdict(config)
+    payload["vision"]["rotation_angles_deg"] = list(payload["vision"]["rotation_angles_deg"])
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with output.open("w", encoding="utf-8") as handle:
+        yaml.safe_dump(payload, handle, sort_keys=False)
 
 
 def main() -> None:
     args = _parser().parse_args()
-    logging.basicConfig(level=logging.INFO)
     config = load_config(args.config)
-    serial_config = config.serial
-    if args.port:
-        from dataclasses import replace
+    port = args.port or input(f"ESP32 port [{config.serial.port}]: ").strip() or config.serial.port
+    pan_neutral = _ask_float("pan_neutral", config.motion.pan.neutral_deg)
+    tilt_neutral = _ask_float("tilt_neutral", config.motion.tilt.neutral_deg)
+    if not config.motion.pan.minimum_deg <= pan_neutral <= config.motion.pan.maximum_deg:
+        raise ValueError("pan_neutral must remain inside the SAFE_BENCH_TEST limits")
+    if not config.motion.tilt.minimum_deg <= tilt_neutral <= config.motion.tilt.maximum_deg:
+        raise ValueError("tilt_neutral must remain inside the SAFE_BENCH_TEST limits")
+    config = replace(
+        config,
+        serial=replace(config.serial, port=port),
+        motion=replace(
+            config.motion,
+            pan=replace(config.motion.pan, neutral_deg=pan_neutral),
+            tilt=replace(config.motion.tilt, neutral_deg=tilt_neutral),
+        ),
+    )
+    actuator = SerialESP32Actuator(config.serial, config.motion)
+    print("\nConnecting. Motion remains disabled...")
+    actuator.connect()
+    actuator.stop()
+    print("Connected; E-STOP is latched.")
+    confirmation = input(
+        "Remove mechanical load, verify external servo power/common ground, "
+        "then type CALIBRATE: "
+    ).strip()
+    if confirmation != "CALIBRATE":
+        print("Cancelled. E-STOP remains latched.")
+        actuator.close()
+        return
 
-        serial_config = replace(serial_config, port=args.port)
-
-    controller = _build_controller(args.simulation, serial_config)
-    pose = HeadPose(config.motion.pan.neutral_deg, config.motion.tilt.neutral_deg)
-    controller.connect()
-    controller.send_pose(pose)
-
+    tiny = 1.0
     try:
-        while True:
-            cv2.imshow("VALE Calibration", _draw(pose))
-            key = cv2.waitKeyEx(50)
-            pan = pose.pan_deg
-            tilt = pose.tilt_deg
-
-            if key in (ord("q"), 27):
-                break
-            if key == ord("e"):
-                controller.emergency_stop()
-                continue
-            if key == ord("c"):
-                pan = config.motion.pan.neutral_deg
-                tilt = config.motion.tilt.neutral_deg
-            elif key in (2424832, 81):  # left
-                pan -= args.step
-            elif key in (2555904, 83):  # right
-                pan += args.step
-            elif key in (2490368, 82):  # up
-                tilt -= args.step
-            elif key in (2621440, 84):  # down
-                tilt += args.step
-            else:
-                continue
-
-            pose = HeadPose(
-                _clamp(pan, config.motion.pan),
-                _clamp(tilt, config.motion.tilt),
-            )
-            controller.send_pose(pose)
+        actuator.reset_estop()
+        actuator.enable_motion()
+        steps = (
+            ("neutral", pan_neutral, tilt_neutral),
+            ("tiny pan +", pan_neutral + tiny, tilt_neutral),
+            ("tiny pan -", pan_neutral - tiny, tilt_neutral),
+            ("neutral", pan_neutral, tilt_neutral),
+            ("tiny tilt +", pan_neutral, tilt_neutral + tiny),
+            ("tiny tilt -", pan_neutral, tilt_neutral - tiny),
+            ("neutral", pan_neutral, tilt_neutral),
+        )
+        for index, (label, pan, tilt) in enumerate(steps, start=1):
+            input(f"[{index}/{len(steps)}] Press Enter for {label} (1 degree max)...")
+            actuator.set_pose(MotionCommand(float(index), pan, tilt), 0.1)
+        print("\nTiny movement test complete. Motion is being stopped before saving.")
     finally:
-        controller.emergency_stop()
-        controller.close()
-        cv2.destroyAllWindows()
+        actuator.stop()
+        actuator.close()
+
+    pan_axis = _axis("pan", config.motion.pan, pan_neutral)
+    tilt_axis = _axis("tilt", config.motion.tilt, tilt_neutral)
+    calibrated = replace(
+        config, motion=replace(config.motion, pan=pan_axis, tilt=tilt_axis)
+    )
+    calibrated.motion.validate()
+    _save(calibrated, args.output)
+    print(f"Saved calibrated configuration: {args.output}")
+    print("No motion is enabled. Use 3_START_VALE_HARDWARE.bat for the next preflight.")
 
 
 if __name__ == "__main__":

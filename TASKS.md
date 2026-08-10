@@ -1,5 +1,18 @@
 # Zadania
 
+## VALE 0.6 — Unified Embodied Perception & Motion
+
+- [x] scalić V3 i V3.1 do main przed rozpoczęciem integracji;
+- [x] jedna aplikacja, jeden World State i jedna ścieżka decyzyjna;
+- [x] SimulatorActuator i SerialESP32Actuator za tym samym Motion Plannerem;
+- [x] latched E-stop, osobny reset/enable i fail-closed reconnect;
+- [x] firmware v2 oraz BUILD SUCCESS;
+- [x] SAFE_BENCH_TEST, kreator kalibracji i dokumentacja hardware;
+- [x] mock serial, same-logic, attention, privacy, GPU lifecycle i V4 packet tests;
+- [ ] wykonać fizyczną kalibrację dwóch nieobciążonych serw;
+- [ ] wykonać test odłączenia USB i 10-minutową akceptację naturalności;
+- [ ] zatwierdzić PR 0.6.0 po zielonym CI.
+
 ## V3 — ukończone
 
 - [x] Scene World Model, ObjectTracker, SceneGraph i SQLite metadata memory

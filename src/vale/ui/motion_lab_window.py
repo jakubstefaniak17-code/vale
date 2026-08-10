@@ -30,7 +30,7 @@ class LiveTuning:
 
 
 class MotionLabWindow:
-    NAME = "VALE Local AI & Social Presence Lab V3.1"
+    NAME = "VALE 0.6 - Unified Perception & Motion"
 
     def __init__(self, config: MotionConfig) -> None:
         self._defaults = config
@@ -118,12 +118,16 @@ class MotionLabWindow:
         understanding_metrics: UnderstandingMetrics | None = None,
         scene: SceneSnapshot | None = None,
         local_ai: LocalAIStatus | None = None,
+        motion_enabled: bool = True,
+        actuator_health: dict[str, object] | None = None,
+        attention_reason: str = "",
     ) -> np.ndarray:
         provider_metrics = provider_metrics or ProviderMetrics()
         understanding = understanding or HumanUnderstandingState()
         understanding_metrics = understanding_metrics or UnderstandingMetrics()
         scene = scene or SceneSnapshot()
         local_ai = local_ai or LocalAIStatus()
+        actuator_health = actuator_health or {"mode": "simulation", "connected": True}
         canvas = np.zeros((900, 1280, 3), dtype=np.uint8)
         canvas[:] = (20, 23, 28)
         camera_view = cv2.resize(camera, (720, 500))
@@ -136,7 +140,7 @@ class MotionLabWindow:
         color = (80, 220, 100) if camera_active else (80, 80, 230)
         cv2.putText(canvas, camera_label, (25, 70), 0, 0.62, color, 2)
 
-        y = 558
+        y = 552
         target = "--/--" if target_xy is None else f"{target_xy[0]:+.3f}/{target_xy[1]:+.3f}"
         lines = [
             f"MODE {mode.value}    SYSTEM {system_state}    ATTENTION {attention_state}",
@@ -163,13 +167,20 @@ class MotionLabWindow:
                 f"DROP {provider_metrics.dropped_frames}  "
                 f"REC {'ON' if recording else 'OFF'}"
             ),
+            (
+                f"ACTUATOR {str(actuator_health.get('mode', 'unknown')).upper()}  "
+                f"CONNECTED {'YES' if actuator_health.get('connected') else 'NO'}  "
+                f"MOTION {'ENABLED' if motion_enabled else 'DISABLED'}  "
+                f"E-STOP {'LATCHED' if emergency else 'CLEAR'}"
+            ),
+            f"ATTENTION REASON {attention_reason or '--'}",
         ]
         for line in lines:
-            cv2.putText(canvas, line, (18, y), 0, 0.55, (205, 210, 215), 1, cv2.LINE_AA)
-            y += 27
+            cv2.putText(canvas, line, (18, y), 0, 0.48, (205, 210, 215), 1, cv2.LINE_AA)
+            y += 20
 
-        cv2.line(canvas, (10, 680), (1270, 680), (65, 72, 82), 1)
-        cv2.putText(canvas, "HUMAN UNDERSTANDING", (18, 707), 0, 0.62, (90, 210, 245), 2)
+        cv2.line(canvas, (10, 690), (1270, 690), (65, 72, 82), 1)
+        cv2.putText(canvas, "HUMAN UNDERSTANDING", (18, 715), 0, 0.58, (90, 210, 245), 2)
         observed = f"{understanding.posture.value} / {understanding.locomotion.value}"
         semantic = understanding.semantic.action
         understanding_lines = [
@@ -192,18 +203,20 @@ class MotionLabWindow:
                 f"SUPPRESS {understanding_metrics.reaction_suppression_rate:.0%}"
             ),
         ]
-        uy = 733
+        uy = 737
         for line in understanding_lines:
             cv2.putText(canvas, line, (18, uy), 0, 0.46, (205, 215, 225), 1, cv2.LINE_AA)
-            uy += 22
+            uy += 20
 
-        cv2.putText(canvas, "LOCAL AI / SCENE", (790, 707), 0, 0.55, (150, 210, 245), 2)
-        ey = 733
+        cv2.putText(canvas, "LOCAL AI / SCENE", (790, 715), 0, 0.52, (150, 210, 245), 2)
+        ey = 737
         scene_lines = [
-            f"MODE {local_ai.mode.value}  MODEL {local_ai.active_model}",
+            f"MODE {local_ai.mode.value}  DEPTH {local_ai.depth_status}",
+            f"GROUNDING {local_ai.grounding_status}  SMOLVLM {local_ai.vlm_status}",
             (
                 f"GPU {local_ai.gpu_name[:18]}  VRAM "
-                f"{local_ai.vram_used_mb}/{local_ai.vram_total_mb} MB"
+                f"{local_ai.vram_used_mb}/{local_ai.vram_total_mb} MB  "
+                f"BUDGET {local_ai.vram_budget_mb}"
             ),
             (
                 f"QUEUE {local_ai.queue_length}  LAST {local_ai.last_inference} "
@@ -232,29 +245,29 @@ class MotionLabWindow:
             else f"AI ERROR {local_ai.last_error[:42]}",
         ]
         for label in scene_lines:
-            cv2.putText(canvas, label, (790, ey), 0, 0.40, (190, 215, 205), 1, cv2.LINE_AA)
-            ey += 19
+            cv2.putText(canvas, label, (790, ey), 0, 0.36, (190, 215, 205), 1, cv2.LINE_AA)
+            ey += 15
         for event in understanding_events[-2:]:
             label = f"{event.timestamp:8.1f}  {event.type.value}  {event.confidence:.2f}"
             cv2.putText(canvas, label, (790, ey), 0, 0.42, (190, 205, 220), 1, cv2.LINE_AA)
-            ey += 21
+            ey += 17
 
         cv2.putText(
             canvas,
             (
                 "KEYS: V MODE R REC P PRIVACY  1 FACE 2 POSE 3 HANDS 4 OBJ "
-                "5 DEPTH 6 SEG 7 REL 8 POINT 9 CUE N RATE E STOP Q"
+                "5 DEPTH 6 SEG 7 REL 8 POINT 9 CUE N RATE E STOP X RESET M ENABLE Q"
             ),
-            (18, 890),
+            (18, 892),
             0,
             0.43,
             (170, 180, 190),
             1,
         )
         button_color = (30, 30, 210) if not emergency else (20, 20, 130)
-        cv2.rectangle(canvas, (1040, 832), (1265, 892), button_color, -1)
-        label = "EMERGENCY STOP" if not emergency else "STOPPED - E TO RESUME"
-        cv2.putText(canvas, label, (1050, 869), 0, 0.50, (255, 255, 255), 2)
+        cv2.rectangle(canvas, (1040, 45), (1265, 92), button_color, -1)
+        label = "EMERGENCY STOP" if not emergency else "E-STOP LATCHED - X RESET"
+        cv2.putText(canvas, label, (1050, 75), 0, 0.47, (255, 255, 255), 2)
         return canvas
 
     def show(self, canvas: np.ndarray) -> int:
@@ -265,5 +278,5 @@ class MotionLabWindow:
         cv2.destroyAllWindows()
 
     def _mouse(self, event: int, x: int, y: int, _flags: int, _param: object) -> None:
-        if event == cv2.EVENT_LBUTTONDOWN and 1040 <= x <= 1265 and 832 <= y <= 892:
+        if event == cv2.EVENT_LBUTTONDOWN and 1040 <= x <= 1265 and 45 <= y <= 92:
             self.emergency_clicked = True

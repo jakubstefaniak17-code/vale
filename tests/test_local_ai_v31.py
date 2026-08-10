@@ -4,7 +4,12 @@ import time
 
 import numpy as np
 
-from vale.scene.context import ObjectAliasRegistry, build_context_packet
+from vale.motion.models import HeadAcceleration, HeadPose, HeadVelocity, MotionState
+from vale.scene.context import (
+    ObjectAliasRegistry,
+    build_context_packet,
+    build_unified_context_packet,
+)
 from vale.scene.fusion import EvidenceFusion
 from vale.scene.local_ai import (
     DepthAnythingV2Provider,
@@ -35,6 +40,7 @@ from vale.scene.social_presence import (
     UnifiedAttentionTarget,
     UnifiedAttentionTargetType,
 )
+from vale.scene.world_model import WorldModelV3
 
 
 def test_depth_region_uses_robust_inset_median() -> None:
@@ -61,6 +67,28 @@ def test_model_manager_evicts_lower_priority_but_never_pinned() -> None:
     denied = manager.load("event", 2.0)
     assert not denied.loaded and "VRAM" in denied.reason
     assert unloaded == []
+
+
+def test_full_ai_lifecycle_releases_event_models_and_keeps_realtime_alive() -> None:
+    lifecycle: list[str] = []
+    manager = LocalModelManager(2600, 4000, memory_probe=lambda: (0, 0))
+    for name, vram, priority, event, pinned in (
+        ("realtime", 400, 10, False, True),
+        ("grounding", 800, 20, True, False),
+        ("vlm", 900, 30, True, False),
+    ):
+        manager.register(
+            ModelSpec(name, vram, 100, priority, event_driven=event, pinned=pinned),
+            lambda item=name: (lifecycle.append(f"load:{item}"), True)[1],
+            lambda item=name: lifecycle.append(f"unload:{item}"),
+        )
+    assert manager.load("realtime", 1.0).loaded
+    assert manager.load("grounding", 2.0).loaded
+    assert manager.load("vlm", 3.0).loaded
+    manager.unload_event_models()
+    assert manager.loaded() == ("realtime",)
+    assert lifecycle[:3] == ["load:realtime", "load:grounding", "load:vlm"]
+    assert set(lifecycle[3:]) == {"unload:grounding", "unload:vlm"}
 
 
 def test_gpu_arbiter_reserves_conversation_budget_and_slows_depth() -> None:
@@ -140,6 +168,43 @@ def test_context_packet_is_structured_and_does_not_guess_ownership() -> None:
     aliases.set_alias("cup-1", "blue cup")
     private = build_context_packet(SceneSnapshot(timestamp=2.0, privacy_active=True), aliases)
     assert private.privacy_active and not private.visible_objects
+
+
+def test_unified_context_packet_is_metadata_only_v4_contract() -> None:
+    world = WorldModelV3()
+    initial = world.state
+    attention = UnifiedAttentionTarget(
+        UnifiedAttentionTargetType.USER_FACE,
+        "person-1",
+        0.0,
+        0.0,
+        0.9,
+        2.0,
+        "social engagement",
+    )
+    motion = MotionState(
+        HeadPose(90, 90),
+        HeadPose(90, 90),
+        HeadVelocity(),
+        HeadAcceleration(),
+        False,
+    )
+    state = world.update_unified(
+        1.0,
+        initial.human,
+        SceneSnapshot(timestamp=1.0),
+        initial.behavior,
+        None,
+        attention,
+        "TRACKING",
+        motion,
+        {"mode": "simulation", "motion_enabled": True, "estop_latched": False},
+    )
+    packet = build_unified_context_packet(state)
+    assert packet.attention_target_id == "person-1"
+    assert packet.attention_reason == "social engagement"
+    assert packet.robot_state == "TRACKING" and packet.motion_state == "ENABLED"
+    assert not hasattr(packet, "raw_image") and not hasattr(packet, "landmarks")
 
 
 def test_comfort_model_breaks_gaze_habituates_and_attention_has_one_owner() -> None:
