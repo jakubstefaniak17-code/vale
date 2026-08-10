@@ -11,13 +11,13 @@ echo Ciezkie modele Grounding DINO, SAM 2, Depth Anything,
 echo Florence-2 i SmolVLM2 pozostaja wylaczone.
 echo Szczegoly licencji: docs\MODEL_LICENSES.md
 echo.
-pause
+if not defined VALE_CHAINED pause
 
 where curl.exe >nul 2>nul
 if errorlevel 1 (
   echo BLAD: Windows curl.exe nie jest dostepny.
   echo Zaktualizuj Windows albo pobierz modele recznie wedlug dokumentacji.
-  pause
+  if not defined VALE_CHAINED pause
   exit /b 1
 )
 
@@ -47,7 +47,7 @@ echo.
 echo INSTALACJA MODELI SCENY ZAKONCZONA POMYSLNIE.
 echo Detekcja obiektow uruchomi sie automatycznie przy kolejnym starcie VALE.
 echo Obiekty i ostrozne sygnaly mimiczne uruchomia sie automatycznie.
-pause
+if not defined VALE_CHAINED pause
 exit /b 0
 
 :download_error
@@ -55,7 +55,7 @@ echo.
 echo BLAD POBIERANIA. Niekompletny plik zostanie usuniety.
 if exist "models\scene\efficientdet_lite0.tflite" del /q "models\scene\efficientdet_lite0.tflite"
 if exist "models\scene\face_landmarker.task" del /q "models\scene\face_landmarker.task"
-pause
+if not defined VALE_CHAINED pause
 exit /b 1
 
 :hash_error
@@ -63,5 +63,5 @@ echo.
 echo BLAD: suma kontrolna modelu nie zgadza sie z przetestowana wersja.
 if exist "models\scene\efficientdet_lite0.tflite" del /q "models\scene\efficientdet_lite0.tflite"
 if exist "models\scene\face_landmarker.task" del /q "models\scene\face_landmarker.task"
-pause
+if not defined VALE_CHAINED pause
 exit /b 1

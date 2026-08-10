@@ -126,7 +126,7 @@ def main() -> None:
         print("Camera selection cancelled. The existing setting was not changed.")
     else:
         print(f"Camera index {selected} saved locally in {args.selection_file}.")
-        print("Run START_VALE_SIMULATION.bat to use it.")
+        print("Uruchom 2_URUCHOM_VALE.bat, aby uzyc wybranej kamery.")
 
 
 if __name__ == "__main__":

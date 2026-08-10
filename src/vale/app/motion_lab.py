@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import logging
 import time
 from collections import deque
@@ -39,6 +40,8 @@ from vale.scene.expressions import (
     DisabledFacialExpressionProvider,
     MediaPipeBlendshapeProvider,
 )
+from vale.scene.local_ai import DepthAnythingV2Provider, GroundingDINOProvider, SmolVLM2Provider
+from vale.scene.local_ai_runtime import LocalAIController, LocalAIDebugMode
 from vale.scene.memory import SceneMemoryStore
 from vale.scene.models import CameraPose, SceneSnapshot
 from vale.scene.overlay import draw_scene_overlay
@@ -47,6 +50,14 @@ from vale.scene.providers import (
     ApproximateRelativeDepthProvider,
     DisabledObjectDetector,
     MediaPipeObjectDetector,
+)
+from vale.scene.social_presence import (
+    AttentionManager,
+    InteractionComfortModel,
+    NaturalnessSample,
+    NaturalnessTelemetry,
+    UnifiedAttentionTarget,
+    UnifiedAttentionTargetType,
 )
 from vale.scene.worker import SceneUnderstandingWorker
 from vale.scene.world_model import WorldModelV3
@@ -74,7 +85,7 @@ _LOGGER = logging.getLogger(__name__)
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="VALE Scene & World Understanding Lab V3")
+    parser = argparse.ArgumentParser(description="VALE Local AI & Social Presence Lab V3.1")
     parser.add_argument("--config", type=Path, default=Path("config/default.yaml"))
     parser.add_argument("--camera", type=int)
     parser.add_argument("--video", type=str)
@@ -199,14 +210,23 @@ class MotionLab:
             if config.scene.enabled
             else None
         )
+        depth_model = Path(config.scene.depth_model_path)
+        depth_provider = (
+            DepthAnythingV2Provider(depth_model)
+            if config.scene.depth_provider == "depth_anything_v2" and depth_model.is_dir()
+            else ApproximateRelativeDepthProvider()
+        )
         self.scene_pipeline = SceneUnderstandingPipeline(
             object_detector,
-            ApproximateRelativeDepthProvider(),
+            depth_provider,
             ScenePipelineConfig(object_hz=config.scene.object_inference_hz),
             scene_memory,
         )
         self.scene_behavior = SceneBehaviorPolicy()
         self.scene_attention = SceneAttentionAdapter()
+        self.social_attention = AttentionManager()
+        self.comfort = InteractionComfortModel()
+        self.naturalness = NaturalnessTelemetry()
         self.world_model = WorldModelV3()
         expression_model = Path(config.scene.expression_model_path)
         self.expression_provider = (
@@ -220,6 +240,22 @@ class MotionLab:
             self.scene_pipeline,
             self.expression_provider,
         )
+        local_mode = LocalAIDebugMode(config.scene.local_ai_debug_mode)
+        grounding_path = Path(config.scene.grounding_model_path)
+        vlm_path = Path(config.scene.vlm_model_path)
+        grounding = (
+            GroundingDINOProvider(grounding_path)
+            if grounding_path.is_dir()
+            and local_mode in {LocalAIDebugMode.SEMANTIC_OBJECT_AI, LocalAIDebugMode.FULL_LOCAL_AI}
+            else None
+        )
+        vlm = (
+            SmolVLM2Provider(vlm_path)
+            if vlm_path.is_dir()
+            and local_mode in {LocalAIDebugMode.VLM, LocalAIDebugMode.FULL_LOCAL_AI}
+            else None
+        )
+        self.local_ai = LocalAIController(grounding, vlm, local_mode)
         routine_store = RoutineStore(config.understanding.routine_database_path)
         semantic_worker = SemanticVisionWorker(
             DisabledSemanticVisionProvider(),
@@ -253,6 +289,9 @@ class MotionLab:
         self._last_understanding_timestamp = float("-inf")
         self._last_scene_frame_timestamp = float("-inf")
         self._camera_times: deque[float] = deque(maxlen=90)
+        self._last_local_ai_trigger = ""
+        self._last_naturalness_at = float("-inf")
+        self._manual_naturalness_rating = 3
 
     def _new_worker(self) -> CameraVisionWorker:
         camera = CameraSource(
@@ -329,8 +368,31 @@ class MotionLab:
                         human_observation,
                         camera_pose,
                     )
+                    self.local_ai.submit_frame(snapshot.frame, snapshot.timestamp)
                     self._last_scene_frame_timestamp = snapshot.timestamp
                 scene_snapshot = self.scene_worker.snapshot()
+                if scene_snapshot.changes:
+                    latest_change = scene_snapshot.changes[-1]
+                    if (
+                        latest_change.change_id != self._last_local_ai_trigger
+                        and snapshot.frame is not None
+                    ):
+                        changed = next(
+                            (
+                                item
+                                for item in scene_snapshot.objects
+                                if item.object_id == latest_change.object_id
+                            ),
+                            None,
+                        )
+                        labels = (
+                            (changed.label, "object in hand", "new object")
+                            if changed
+                            else ("new object",)
+                        )
+                        self.local_ai.trigger_object_query(snapshot.frame, now, labels)
+                        self.local_ai.trigger_vlm(now, "visible_action")
+                        self._last_local_ai_trigger = latest_change.change_id
                 scene_decision = self.scene_behavior.decide(
                     scene_snapshot,
                     now,
@@ -338,8 +400,14 @@ class MotionLab:
                     self.privacy,
                 )
                 scene_target = self.scene_attention.select(scene_decision, scene_snapshot)
-                if scene_target is not None:
-                    human_target = scene_target
+                human_target = self._select_social_target(
+                    human_target,
+                    scene_target,
+                    scene_snapshot,
+                    scene_decision.reason,
+                    now,
+                    human_observation is not None,
+                )
                 self.world_model.update(
                     now,
                     understanding_snapshot.state,
@@ -431,6 +499,20 @@ class MotionLab:
                     self.recorder.append(sample)
                     self.samples.append(sample)
                     last_telemetry = now
+                if now - self._last_naturalness_at >= 0.5:
+                    selected = self.social_attention.target
+                    self.naturalness.record(
+                        NaturalnessSample(
+                            now,
+                            0.0 if selected is None else selected.confidence,
+                            UnifiedAttentionTargetType.NEUTRAL
+                            if selected is None
+                            else selected.type,
+                            0,
+                            self.local_ai.status().queue_length,
+                        )
+                    )
+                    self._last_naturalness_at = now
                 canvas = self.window.draw(
                     panel,
                     twin_frame,
@@ -457,6 +539,7 @@ class MotionLab:
                     understanding_snapshot.events,
                     understanding_snapshot.metrics,
                     scene_snapshot,
+                    self.local_ai.status(),
                 )
                 key = self.window.show(canvas)
                 if self.window.emergency_clicked:
@@ -474,6 +557,7 @@ class MotionLab:
             self.human_worker.close()
             self.understanding_worker.close()
             self.scene_worker.close()
+            self.local_ai.close()
             self.worker.close()
             self.window.close()
 
@@ -497,6 +581,94 @@ class MotionLab:
         if attention_state == "ACQUIRING":
             return SystemState.TARGET_DETECTED
         return SystemState.TRACKING
+
+    def _select_social_target(
+        self,
+        human_target: HumanAttentionTarget | None,
+        scene_target: HumanAttentionTarget | None,
+        scene: SceneSnapshot,
+        scene_reason: str,
+        now: float,
+        user_present: bool,
+    ) -> HumanAttentionTarget | None:
+        salient = bool(scene.changes or scene.interactions or scene.pointing or scene.expressions)
+        comfort = self.comfort.update(now, user_present, salient, scene_reason)
+        candidates: list[UnifiedAttentionTarget] = []
+        if human_target is not None:
+            target_type = (
+                UnifiedAttentionTargetType.USER_FACE
+                if human_target.type in {AttentionTargetType.FACE, AttentionTargetType.HEAD}
+                else UnifiedAttentionTargetType.USER_HANDS
+                if human_target.type
+                in {AttentionTargetType.LEFT_HAND, AttentionTargetType.RIGHT_HAND}
+                else UnifiedAttentionTargetType.USER_BODY
+            )
+            candidates.append(
+                UnifiedAttentionTarget(
+                    target_type,
+                    "user",
+                    human_target.gaze_x,
+                    human_target.gaze_y,
+                    human_target.confidence * comfort.direct_gaze_weight,
+                    now + 0.3,
+                    "human perception proposal",
+                )
+            )
+        if scene_target is not None:
+            target_type = (
+                UnifiedAttentionTargetType.POINTED_OBJECT
+                if scene_target.type is AttentionTargetType.POINTING_TARGET
+                else UnifiedAttentionTargetType.HELD_OBJECT
+                if scene.interactions
+                else UnifiedAttentionTargetType.NEW_OBJECT
+                if scene.changes
+                else UnifiedAttentionTargetType.SCENE_REGION
+            )
+            candidates.append(
+                UnifiedAttentionTarget(
+                    target_type,
+                    scene_reason,
+                    scene_target.gaze_x,
+                    scene_target.gaze_y,
+                    scene_target.confidence,
+                    now + 0.9,
+                    scene_reason,
+                )
+            )
+        if comfort.should_look_away:
+            direction = -0.34 if int(now) % 2 else 0.34
+            candidates.append(
+                UnifiedAttentionTarget(
+                    UnifiedAttentionTargetType.LOOK_AWAY,
+                    None,
+                    direction,
+                    0.08,
+                    0.75,
+                    now + 0.7,
+                    "brief comfort gaze break",
+                )
+            )
+        selected = self.social_attention.select(tuple(candidates), now)
+        if selected.type is UnifiedAttentionTargetType.NEUTRAL:
+            return None
+        mapped_type = {
+            UnifiedAttentionTargetType.USER_FACE: AttentionTargetType.FACE,
+            UnifiedAttentionTargetType.USER_BODY: AttentionTargetType.BODY_CENTER,
+            UnifiedAttentionTargetType.USER_HANDS: AttentionTargetType.LEFT_HAND,
+            UnifiedAttentionTargetType.POINTED_OBJECT: AttentionTargetType.POINTING_TARGET,
+            UnifiedAttentionTargetType.HELD_OBJECT: AttentionTargetType.OBJECT,
+            UnifiedAttentionTargetType.NEW_OBJECT: AttentionTargetType.OBJECT,
+            UnifiedAttentionTargetType.SCENE_REGION: AttentionTargetType.ZONE,
+            UnifiedAttentionTargetType.LOOK_AWAY: AttentionTargetType.ZONE,
+        }[selected.type]
+        return HumanAttentionTarget(
+            mapped_type,
+            selected.normalized_x,
+            selected.normalized_y,
+            selected.normalized_x * 0.45,
+            selected.normalized_y * 0.45,
+            selected.confidence,
+        )
 
     @staticmethod
     def _observation(detection: FaceDetection | None, now: float) -> FaceObservation | None:
@@ -625,6 +797,9 @@ class MotionLab:
                 self.understanding_worker.set_enabled(False)
                 self.scene_worker.set_enabled(False)
                 self.scene_behavior.clear()
+                self.local_ai.clear()
+                self.social_attention.clear()
+                self.comfort.clear()
                 self.human_attention.clear()
                 self.worker.close()
             else:
@@ -651,6 +826,10 @@ class MotionLab:
             self.overlay.pointing = not self.overlay.pointing
         elif key == ord("9"):
             self.overlay.expressions = not self.overlay.expressions
+        elif key == ord("n"):
+            self._manual_naturalness_rating = self._manual_naturalness_rating % 5 + 1
+            with contextlib.suppress(RuntimeError):
+                self.naturalness.rate_latest(self._manual_naturalness_rating)
 
     def _camera_fps(self) -> float:
         if len(self._camera_times) < 2:

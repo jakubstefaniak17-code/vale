@@ -108,7 +108,11 @@ Pierwszy etap nie wysyła obrazu, dźwięku ani danych użytkownika do usług ze
 
 ## ADR-006: uruchamianie przez pliki BAT na Windows
 
-Podstawowa ścieżka użytkownika nie wymaga PowerShella ani ręcznego wpisywania poleceń. Pliki `SETUP_VALE.bat`, `START_VALE_SIMULATION.bat` i `VERIFY_VALE.bat` wywołują skrypty techniczne z katalogu `scripts` i pozostają cienkimi wrapperami możliwymi do łatwego zastąpienia.
+Podstawowa ścieżka użytkownika nie wymaga PowerShella ani ręcznego wpisywania poleceń.
+W głównym katalogu znajdują się dokładnie trzy ponumerowane wejścia:
+`1_INSTALUJ_VALE.bat`, `2_URUCHOM_VALE.bat` i `3_SPRAWDZ_VALE.bat`. Instalacja
+podstawowa, wybór kamery oraz opcjonalne Local AI są zebrane w jednym menu, a skrypty
+techniczne pozostają ukryte w katalogu `scripts`.
 
 ## ADR-007: renderowanie twarzy niezależne od okna
 

@@ -78,6 +78,31 @@ class SceneChangeType(StrEnum):
     RELATION_CHANGED = "RELATION_CHANGED"
 
 
+class EvidenceType(StrEnum):
+    DETECTION = "DETECTION"
+    DEPTH = "DEPTH"
+    TRACK = "TRACK"
+    SEMANTIC = "SEMANTIC"
+    VLM = "VLM"
+    TEMPORAL_RULE = "TEMPORAL_RULE"
+
+
+@dataclass(frozen=True, slots=True)
+class Evidence:
+    source: str
+    timestamp: float
+    confidence: float
+    type: EvidenceType
+    claim: str
+    object_id: str | None = None
+    stale_after_seconds: float = 8.0
+
+    def relevant_at(self, timestamp: float) -> bool:
+        return (
+            timestamp >= self.timestamp and timestamp - self.timestamp <= self.stale_after_seconds
+        )
+
+
 class ExpressionCue(StrEnum):
     NEUTRAL = "NEUTRAL"
     SMILE = "SMILE"

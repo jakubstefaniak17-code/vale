@@ -1,13 +1,32 @@
-# VALE — Scene & World Understanding Lab / robot biurkowy
+# VALE — Local AI & Social Presence Lab / robot biurkowy
+
+## Zacznij tutaj — tylko 3 pliki
+
+W głównym folderze są trzy ponumerowane przyciski. Nie trzeba otwierać terminala ani
+wchodzić do katalogu `scripts`.
+
+1. `1_INSTALUJ_VALE.bat` — pierwsza instalacja, wybór kamery i opcjonalne modele AI.
+2. `2_URUCHOM_VALE.bat` — zwykłe uruchamianie programu.
+3. `3_SPRAWDZ_VALE.bat` — kontrola instalacji, gdy coś nie działa.
+
+Przy pierwszym uruchomieniu wybierz w instalatorze **opcję 1 — Instalacja zalecana**.
+Pozostałe opcje są dodatkami i nie są potrzebne do normalnego działania VALE.
+
+Wersja `0.5.1` dodaje V3.1: rzeczywistą lokalną głębię Depth Anything, zdarzeniowy
+Grounding DINO, eksperymentalny SmolVLM2 z bezpiecznym `unknown`, zarządzanie VRAM
+oraz bardziej naturalną uwagę z krótkim odwracaniem wzroku. Dodatkowe duże modele
+znajdziesz w `1_INSTALUJ_VALE.bat` pod opcją 2, a ich stan sprawdzisz przez
+`3_SPRAWDZ_VALE.bat`.
+Szczegóły: `docs/LOCAL_AI_V31.md` i `docs/LOCAL_AI_BENCHMARKS.md`.
 
 Wersja `0.5.0` dodaje V3: lokalne wykrywanie i stabilne śledzenie obiektów, względną
 głębokość, strefy pokoju, graf sceny, interakcje człowiek–obiekt, cel wskazywania,
 potwierdzane zmiany sceny, pamięć metadanych SQLite oraz ostrożne, obserwowalne sygnały
 mimiczne. Cały działający pipeline V2 pozostaje dostępny, także bez modeli V3.
 
-Po zwykłym `SETUP_VALE.bat` możesz opcjonalnie uruchomić dwuklikiem
-`SETUP_VALE_SCENE_AI.bat`, aby pobrać lekkie modele sceny. Ciężkie modele są domyślnie
-wyłączone. Dokumentacja: `docs/SCENE_UNDERSTANDING.md` i `docs/MODEL_LICENSES.md`.
+Opcja 1 w `1_INSTALUJ_VALE.bat` instaluje również lekkie modele sceny. Ciężkie modele
+są domyślnie wyłączone. Dokumentacja: `docs/SCENE_UNDERSTANDING.md` i
+`docs/MODEL_LICENSES.md`.
 
 Wersja `0.4.0` dodaje temporalne rozpoznawanie czynności, zdarzenia semantyczne,
 epizody, ograniczony World Model, novelty/social salience, routine candidates oraz
@@ -30,7 +49,7 @@ face tracking V0.
 
 Wersja `0.2.0` dodała jedno okno z kamerą, diagnostyką twarzy, attention,
 digital twin PAN/TILT, eyes-first/head-second, RAW/VALE, live tuning i telemetrią.
-Uruchom `START_VALE_SIMULATION.bat`; instrukcja jest w `docs/MOTION_LAB.md`.
+Uruchom `2_URUCHOM_VALE.bat`; instrukcja jest w `docs/MOTION_LAB.md`.
 
 VALE 0.1.2 to działający MVP warstwy ruchu i obrazu robota biurkowego: kamera USB, wielokierunkowe wykrywanie twarzy, bezpieczne wyznaczanie pan/tilt, płynne sterowanie, ESP32 przez USB, tryb symulacji oraz animowana twarz z kierunkiem spojrzenia i mruganiem.
 
@@ -52,15 +71,16 @@ Nie potrzebujesz PowerShella ani terminala.
 
 1. Zainstaluj Python 3.12+ i podczas instalacji zaznacz `Add Python to PATH`.
 2. Otwórz folder projektu.
-3. Uruchom dwuklikiem `SETUP_VALE.bat`.
+3. Uruchom dwuklikiem `1_INSTALUJ_VALE.bat` i wybierz opcję 1.
 4. Poczekaj, aż pojawi się komunikat `INSTALACJA ZAKONCZONA POMYSLNIE`.
-5. Jeżeli masz kilka kamer, uruchom `SELECT_VALE_CAMERA.bat` i wybierz właściwy obraz.
-6. Uruchom dwuklikiem `START_VALE_SIMULATION.bat`.
+5. Jeżeli masz kilka kamer, ponownie otwórz `1_INSTALUJ_VALE.bat` i wybierz opcję 3.
+6. Uruchom dwuklikiem `2_URUCHOM_VALE.bat`.
 
-Instalator `SETUP_VALE.bat` pobiera oficjalne modele MediaPipe do `models/human/`.
+Opcja 1 instalatora `1_INSTALUJ_VALE.bat` pobiera oficjalne modele MediaPipe do
+`models/human/`.
 Są to lokalne pliki wykonywane na komputerze; kamera nie łączy się z usługą chmurową.
 
-Opcjonalny `SETUP_VALE_SCENE_AI.bat` pobiera lekkie modele do `models/scene/`.
+Ten sam instalator pobiera lekkie modele do `models/scene/`.
 Klawisze `1`–`9` przełączają warstwy V3. Klawisz `P` nadal natychmiast zatrzymuje
 przetwarzanie wizualne i czyści bufory prywatności.
 
@@ -83,7 +103,8 @@ Pierwsza instalacja pobiera zależności Pythona, więc wymaga połączenia z in
 
 ## Wybór kamery Creative Live!Cam
 
-Uruchom `SELECT_VALE_CAMERA.bat`. Program kolejno pokaże obraz z dostępnych kamer.
+Uruchom `1_INSTALUJ_VALE.bat` i wybierz opcję 3. Program kolejno pokaże obraz z
+dostępnych kamer.
 
 - `Enter` albo `Y` — użyj aktualnie pokazanej kamery,
 - `Spacja` albo `N` — przejdź do następnej kamery,
@@ -128,11 +149,11 @@ Klawisze:
 
 ## Sprawdzenie instalacji
 
-Uruchom dwuklikiem `VERIFY_VALE.bat`. Skrypt wykonuje:
+Uruchom dwuklikiem `3_SPRAWDZ_VALE.bat`. Skrypt wykonuje:
 
 1. test komponentów bez kamery i ESP32,
-2. komplet testów pytest,
-3. kontrolę kodu Ruff.
+2. kontrolę plików uruchomieniowych,
+3. kontrolę opcjonalnych modeli Local AI i ich sum SHA256.
 
 Sam test komponentów można uruchomić poleceniem:
 
@@ -142,7 +163,9 @@ Sam test komponentów można uruchomić poleceniem:
 
 ## Symulacja kalibracji
 
-Uruchom `CALIBRATE_VALE_SIMULATION.bat`. Strzałki zmieniają położenie osi, `C` wraca do pozycji neutralnej, `E` wysyła awaryjny stop, a `Q` kończy.
+Zaawansowaną kalibrację można uruchomić przez `scripts/run_calibration_simulation.bat`.
+Strzałki zmieniają położenie osi, `C` wraca do pozycji neutralnej, `E` wysyła
+awaryjny stop, a `Q` kończy.
 
 ## Uruchomienie ręczne
 
