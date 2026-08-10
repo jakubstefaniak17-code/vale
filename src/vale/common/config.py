@@ -286,15 +286,19 @@ class FaceConfig:
 @dataclass(frozen=True, slots=True)
 class ConversationConfig:
     enabled: bool = True
+    fast_text_mode: bool = True
     model_path: str = "models/conversation/Qwen3-4B-Q4_K_M.gguf"
     context_tokens: int = 4096
-    maximum_response_tokens: int = 160
+    maximum_response_tokens: int = 128
+    temperature: float = 0.2
     gpu_layers: int = -1
     llm_vram_reserve_mb: int = 3000
     memory_enabled: bool = True
     voice_enabled: bool = True
     microphone_sample_rate: int = 16000
     vad_threshold_rms: float = 0.018
+    vad_silence_seconds: float = 0.9
+    minimum_utterance_seconds: float = 0.35
     stt_model_path: str = "models/conversation/faster-whisper-small"
     stt_device: str = "cpu"
     stt_compute_type: str = "int8"
@@ -305,12 +309,18 @@ class ConversationConfig:
             raise ValueError("conversation.context_tokens must be at least 1024")
         if self.maximum_response_tokens <= 0:
             raise ValueError("conversation.maximum_response_tokens must be positive")
+        if not 0.0 <= self.temperature <= 1.0:
+            raise ValueError("conversation.temperature must be in [0, 1]")
         if self.llm_vram_reserve_mb < 0:
             raise ValueError("conversation.llm_vram_reserve_mb must not be negative")
         if self.microphone_sample_rate != 16000:
             raise ValueError("conversation microphone sample rate must be 16000")
         if self.vad_threshold_rms <= 0.0:
             raise ValueError("conversation.vad_threshold_rms must be positive")
+        if self.vad_silence_seconds < 0.5:
+            raise ValueError("conversation.vad_silence_seconds must be at least 0.5")
+        if self.minimum_utterance_seconds <= 0.0:
+            raise ValueError("conversation.minimum_utterance_seconds must be positive")
         if self.stt_device not in {"cpu", "cuda", "auto"}:
             raise ValueError("conversation.stt_device is unsupported")
 

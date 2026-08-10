@@ -24,17 +24,23 @@ zatrzymuje kamery, percepcji, Digital Twin ani bezpiecznego sterowania — panel
 
 1. Dwuklik `1_SETUP_VALE.bat` → opcja 1.
 2. Dwuklik `2_START_VALE.bat`.
-3. W oknie naciśnij `C`, wpisz wiadomość i zatwierdź Enterem.
+3. Wpisz wiadomość w dużym polu rozmowy i zatwierdź Enterem lub przyciskiem `Wyślij`.
 
 Sterowanie rozmową:
 
-- `C` — pole tekstowe;
-- Enter — wyślij;
-- `L` lub przycisk `MIC` — mikrofon on/off;
-- `Esc` lub przycisk `STOP` — natychmiast zatrzymaj STT/LLM/głos;
-- `P` — pełna prywatność;
-- `O` — prywatność kamery;
-- `K` — pamięć trwała on/off.
+- Enter — wyślij; Shift+Enter — nowa linia;
+- `Włącz mikrofon` — lokalny STT on/off;
+- `Przerwij odpowiedź` lub Esc — natychmiast zatrzymaj STT/LLM/głos.
+
+Zwykły interfejs nie pokazuje kontrolek ruchu, obrazu kamery ani telemetrii. Te dane nadal
+pracują w tle jako kontekst, a narzędzia techniczne pozostają poza głównym ekranem.
+
+## Szybki tryb rozmowy
+
+Domyślny conversation-first mode generuje zwykły tekst i strumieniuje go do GUI. Nie
+każe modelowi tworzyć pełnego JSON-u reakcji przy każdej wiadomości. ResponsePolicy nadal
+uziemia pytania o widzianą scenę, ale niepewność kamery nie wpływa na zwykłą rozmowę.
+Ustrukturyzowany `CognitiveResponse` pozostaje dostępny dla trybu ucieleśnionego.
 
 ## Kontrakt odpowiedzi i bezpieczeństwo ruchu
 
@@ -89,13 +95,16 @@ THINKING/SPEAKING → INTERRUPTED
 każdy etap modelu → ERROR (percepcja i motion nadal działają)
 ```
 
-Audio jest half-duplex. Energy VAD ma histerezę, a STT, LLM i TTS działają poza wątkiem
-GUI. Podczas generowania arbiter rezerwuje VRAM dla LLM, wstrzymuje ciężki VLM/Grounding
-i ogranicza częstotliwość depth.
+Audio jest half-duplex. Adaptacyjny Energy VAD toleruje 0,9 s naturalnej pauzy. Mikrofon
+jest wyciszany podczas STT/LLM/TTS, więc robot nie rozpoznaje własnego głosu. STT i TTS
+są rozgrzewane w tle, a Piper wysyła gotowe fragmenty bezpośrednio do strumienia audio.
+Podczas generowania arbiter rezerwuje VRAM dla LLM.
 
 ## Ograniczenia
 
-- Mediana pełnej odpowiedzi Qwen3 4B na testowanym RTX 4050 wynosi około 10 s; GUI i
-  śledzenie działają, ale rozmowa nie jest jeszcze natychmiastowa.
+- Pomiar conversation-first na RTX 4050: 0,42 s do pierwszej treści i 1,10 s do pełnej
+  krótkiej odpowiedzi. Złożone pytania mogą trwać dłużej.
+- Piper zaczynał testowe audio po około 2,68 s. Jakość głosu pozostaje ograniczeniem
+  wybranego lekkiego, lokalnego modelu.
 - Jakość mikrofonu i głośników wymaga testu w docelowym pokoju.
 - Fizyczny ruch nadal wymaga kalibracji dwóch nieobciążonych serw i testu z `HARDWARE.md`.

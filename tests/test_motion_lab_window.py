@@ -39,5 +39,6 @@ def test_motion_lab_composes_single_dashboard_frame() -> None:
         True,
         False,
     )
-    assert canvas.shape == (1100, 1280, 3)
-    assert canvas[720, 1100].any()  # emergency-stop button is visible
+    assert canvas.shape == (760, 1180, 3)
+    assert canvas[250, 126].any()  # conversation avatar is visible
+    assert canvas[650, 1050].any()  # composer and send action are visible

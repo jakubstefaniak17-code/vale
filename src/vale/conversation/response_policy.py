@@ -120,7 +120,22 @@ class CognitiveResponsePolicy:
                     gaze_target_id=None,
                     confidence=min(response.confidence, last_seen.confidence),
                 )
-        if packet.uncertainty == "high" and response.confidence > 0.65:
+        scene_question = any(
+            phrase in question
+            for phrase in (
+                "widz",
+                "trzym",
+                "robię",
+                "robie",
+                "wskaza",
+                "przede mną",
+                "przede mna",
+                "gdzie jest",
+                "co się zmieniło",
+                "co sie zmienilo",
+            )
+        )
+        if scene_question and packet.uncertainty == "high" and response.confidence > 0.65:
             return replace(
                 response,
                 speech_text=(

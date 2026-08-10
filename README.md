@@ -36,17 +36,22 @@ i dwóch nieobciążonych serw. Najpierw wykonuje preflight, używa wąskiego pr
 - Privacy oraz zatrzaskowy E-stop z oddzielnym resetem i włączeniem ruchu;
 - `ConversationContextPacket` bez surowego obrazu jako jedyne wejście sceny do LLM.
 
-## Sterowanie w aplikacji
+## Rozmowa w aplikacji
 
-- `C` / Enter — wpisz i wyślij wiadomość;
-- `L` — mikrofon on/off; `Esc` zatrzymuje aktywną odpowiedź;
-- `Q` — zakończ;
-- `E` — zatrzaśnij E-stop;
-- `X` — zresetuj E-stop, ale pozostaw ruch wyłączony;
-- `M` — jawnie włącz ruch po resecie;
-- `P` — Privacy: zatrzymaj percepcję i ruch oraz wyczyść bufory;
-- `O` — osobna prywatność kamery; `K` — pamięć on/off;
-- `1`–`9` — warstwy diagnostyczne sceny.
+Główne okno jest conversation-first: pokazuje wyłącznie avatar VALE, historię rozmowy,
+status lokalnego modelu oraz normalne pole wiadomości. Nie zawiera suwaków ruchu,
+Digital Twin, surowej telemetrii ani skrótów laboratoryjnych.
+
+- wpisz wiadomość i naciśnij Enter lub `Wyślij`;
+- Shift+Enter dodaje nową linię;
+- `Włącz mikrofon` uruchamia lokalne rozpoznawanie mowy;
+- `Przerwij odpowiedź` lub Esc zatrzymuje STT, LLM i głos;
+- podczas odpowiedzi głosowej mikrofon jest automatycznie wyciszony, aby VALE nie
+  rozpoznawał własnego głosu;
+- F12 pozostaje ukrytym awaryjnym zatrzymaniem ruchu dla uruchomienia sprzętowego.
+
+Narzędzia strojenia ruchu pozostają dostępne jako osobne narzędzia laboratoryjne i nie
+są częścią zwykłego ekranu rozmowy.
 
 ## Pierwsze uruchomienie sprzętu
 
@@ -67,9 +72,11 @@ Software, mock transportu i firmware są weryfikowane automatycznie bez kamery, 
 i ESP32. Akceptacja fizycznego mechanizmu pozostaje osobnym testem stanowiskowym:
 `PHYSICAL ACCEPTANCE PENDING` do czasu wykonania kalibracji na realnych serwach.
 
-Rozmowa 0.7.0 jest programowo gotowa i zweryfikowana na RTX 4050. Mediana odpowiedzi
-Qwen3 4B wynosi około 10 s; GUI i tracking pozostają w tym czasie aktywne. Fizyczna
-akceptacja serw nadal jest osobnym testem stanowiskowym.
+Rozmowa 0.7.0 jest programowo gotowa i zweryfikowana na RTX 4050. W conversation-first
+mode pierwsza treść testowej odpowiedzi pojawiła się po 0,42 s, a pełna odpowiedź po
+1,10 s. Ustrukturyzowany tryb laboratoryjny pozostaje wolniejszy i jest używany tylko,
+gdy potrzebna jest reakcja ucieleśniona. Fizyczna akceptacja serw nadal jest osobnym
+testem stanowiskowym.
 
 Dokumenty: [ARCHITECTURE.md](ARCHITECTURE.md), [HARDWARE.md](HARDWARE.md),
 [docs/FEATURE_MATRIX.md](docs/FEATURE_MATRIX.md) oraz [docs/PROTOCOL.md](docs/PROTOCOL.md).

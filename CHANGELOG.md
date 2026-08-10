@@ -2,6 +2,10 @@
 
 ## 0.7.0 — Cognitive & Conversation Integration
 
+- przebudowano główne okno na prosty conversation-first chat bez kontrolek ruchu i surowej telemetrii;
+- dodano szybkie odpowiedzi plain-text ze streamingiem (0,42 s do pierwszej treści, 1,10 s całość w teście);
+- naprawiono ucinanie głosu przez adaptacyjny VAD, tolerancję pauzy i blokadę echa własnego TTS;
+- dodano preload STT/TTS i strumieniowe odtwarzanie Piper;
 - lokalny Qwen3 4B GGUF przez llama.cpp/CUDA i jawny model-missing/CPU fallback;
 - `ConversationContextPacket` → zamknięty `CognitiveResponse` z fail-closed walidacją;
 - faster-whisper small, energy VAD, Piper PL i tekstowy fallback;

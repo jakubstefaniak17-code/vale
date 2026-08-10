@@ -109,3 +109,83 @@ class ContextAssembler:
             debug,
             frozenset(item.object_id for item in packet.visible_objects),
         )
+
+    def assemble_fast(
+        self,
+        packet: ConversationContextPacket,
+        user_text: str,
+        dialogue: tuple[DialogueTurn, ...] = (),
+        memories: tuple[MemoryRecord, ...] = (),
+        last_seen: ObjectLastSeen | None = None,
+    ) -> AssembledContext:
+        """Build a compact plain-text prompt for the conversation-first interface."""
+        normalized_question = user_text.casefold()
+        scene_question = any(
+            phrase in normalized_question
+            for phrase in (
+                "widz",
+                "trzym",
+                "robię",
+                "robie",
+                "wskaza",
+                "przede mną",
+                "przede mna",
+                "gdzie jest",
+                "co się zmieniło",
+                "co sie zmienilo",
+            )
+        )
+        visible = ", ".join(f"{item.label} ({item.object_id})" for item in packet.visible_objects)
+        interactions = ", ".join(packet.active_interactions)
+        events = ", ".join((packet.recent_events + packet.recent_changes)[-4:])
+        history = "\n".join(
+            f"{'Użytkownik' if turn.role == 'user' else 'VALE'}: {turn.text}"
+            for turn in dialogue[-6:]
+        )
+        remembered = "\n".join(f"- {item.content}" for item in memories[:3])
+        if last_seen is not None:
+            remembered += (
+                f"\n- Ostatnio widziano {last_seen.label}: {last_seen.location_pl}; "
+                f"pewność {last_seen.confidence:.2f}."
+            )
+        world_lines = (
+            [
+                f"osoba_obecna={packet.person_present}",
+                f"postawa={packet.person_posture}",
+                f"czynność={packet.person_activity}",
+                f"widoczne_obiekty={visible or 'brak'}",
+                f"interakcje={interactions or 'brak'}",
+                f"ostatnie_zdarzenia={events or 'brak'}",
+                f"niepewność_obserwacji={packet.uncertainty}",
+            ]
+            if scene_question
+            else ["brak istotnego kontekstu sceny dla tego pytania"]
+        )
+        system_prompt = (
+            "Jesteś VALE, naturalnym lokalnym rozmówcą. Odpowiadaj po polsku, konkretnie "
+            "i swobodnie. Zwykle używaj jednego lub dwóch pełnych zdań. Nie twórz list, "
+            "JSON-u ani opisu własnego rozumowania, jeśli użytkownik o to nie prosi. "
+            "Nie powtarzaj pytania. Fakty o bieżącej scenie bierz wyłącznie z podanego "
+            "kontekstu. Jeżeli czegoś nie wiesz albo nie widzisz, powiedz to wprost. "
+            "Nie urywaj zdania; zakończ odpowiedź naturalnym znakiem interpunkcyjnym."
+        )
+        user_prompt = (
+            "Kontekst sceny:\n"
+            + "; ".join(world_lines)
+            + "\n\nOstatnia rozmowa:\n"
+            + (history or "brak")
+            + "\n\nIstotna pamięć:\n"
+            + (remembered or "brak")
+            + f"\n\nUżytkownik: {user_text}\nVALE:"
+        )
+        debug = (
+            f"osoba={packet.person_present}, obiekty={len(packet.visible_objects)}, "
+            f"zdarzenia={len(packet.recent_events) + len(packet.recent_changes)}, "
+            f"pamięć={len(memories)}, tryb=szybki"
+        )
+        return AssembledContext(
+            system_prompt,
+            user_prompt,
+            debug,
+            frozenset(item.object_id for item in packet.visible_objects),
+        )

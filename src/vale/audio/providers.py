@@ -3,8 +3,9 @@ from __future__ import annotations
 import time
 from collections import deque
 from collections.abc import Callable
+from itertools import chain
 from pathlib import Path
-from threading import RLock
+from threading import Event, RLock
 from typing import Any, Protocol
 
 import numpy as np
@@ -177,6 +178,8 @@ class FasterWhisperSTTProvider:
                 beam_size=3,
                 vad_filter=False,
                 condition_on_previous_text=False,
+                initial_prompt="Naturalna rozmowa po polsku z robotem VALE.",
+                without_timestamps=True,
             )
             parts: list[str] = []
             probabilities: list[float] = []
@@ -228,6 +231,7 @@ class PiperSpeechSynthesisProvider:
         self._voice: Any = None
         self._metrics = AudioProviderMetrics()
         self._error: str | None = None
+        self._cancelled = Event()
 
     def load(self) -> ProviderHealth:
         if self._voice is not None:
@@ -251,23 +255,37 @@ class PiperSpeechSynthesisProvider:
         if not self.load().ready or self._voice is None:
             raise RuntimeError(self._error or "TTS unavailable")
         started = time.perf_counter()
+        self._cancelled.clear()
         try:
             import sounddevice as sd
 
-            chunks = list(self._voice.synthesize(text.strip()))
-            if not chunks:
+            chunks = iter(self._voice.synthesize(text.strip()))
+            first = next(chunks, None)
+            if first is None:
                 raise RuntimeError("Piper returned no audio")
-            audio = np.concatenate(
-                [np.frombuffer(chunk.audio_int16_bytes, dtype=np.int16) for chunk in chunks]
-            )
-            sample_rate = int(chunks[0].sample_rate)
-            duration = len(audio) / float(sample_rate)
-            sd.play(audio, samplerate=sample_rate, blocking=True)
+            sample_rate = int(first.sample_rate)
+            total_samples = 0
+            first_audio_at: float | None = None
+            with sd.OutputStream(samplerate=sample_rate, channels=1, dtype="int16") as output:
+                for chunk in chain((first,), chunks):
+                    if self._cancelled.is_set():
+                        raise RuntimeError("TTS cancelled")
+                    audio = np.frombuffer(chunk.audio_int16_bytes, dtype=np.int16)
+                    if audio.size == 0:
+                        continue
+                    if first_audio_at is None:
+                        first_audio_at = time.perf_counter()
+                    output.write(audio.reshape(-1, 1))
+                    total_samples += int(audio.size)
             latency = (time.perf_counter() - started) * 1000.0
+            duration = total_samples / float(sample_rate)
             self._metrics = AudioProviderMetrics(
                 latency,
                 duration,
                 0.0 if duration <= 0.0 else latency / 1000.0 / duration,
+                time_to_first_audio_ms=(
+                    0.0 if first_audio_at is None else (first_audio_at - started) * 1000.0
+                ),
             )
             return self._metrics
         except Exception as exc:
@@ -278,6 +296,7 @@ class PiperSpeechSynthesisProvider:
             raise
 
     def cancel(self) -> None:
+        self._cancelled.set()
         try:
             import sounddevice as sd
 

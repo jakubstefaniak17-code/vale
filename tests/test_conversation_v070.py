@@ -25,6 +25,7 @@ from vale.conversation.models import (
     MemorySource,
     MemoryType,
     ProviderHealth,
+    ResponseType,
     SemanticReaction,
 )
 from vale.conversation.nonverbal import HeadGestureIntent, NonverbalBehaviorPlanner
@@ -127,6 +128,42 @@ class _MockTTS:
         return AudioProviderMetrics(latency_ms=18.0 if self.spoken else 0.0)
 
 
+class _MockMicrophone:
+    def __init__(self) -> None:
+        self.callback: Any = None
+        self.active = False
+
+    def start(self, callback: Any) -> ProviderHealth:
+        self.callback = callback
+        self.active = True
+        return self.health()
+
+    def emit(self, samples: np.ndarray, timestamp: float) -> None:
+        assert self.callback is not None
+        self.callback(AudioChunk(samples, 16000, timestamp))
+
+    def stop(self) -> None:
+        self.active = False
+
+    def clear(self) -> None:
+        return None
+
+    def health(self) -> ProviderHealth:
+        return ProviderHealth(self.active, "mock-microphone")
+
+
+class _CaptureAwareTTS(_MockTTS):
+    def __init__(self) -> None:
+        super().__init__()
+        self.runtime: ConversationRuntime | None = None
+        self.capture_states: list[bool] = []
+
+    def speak(self, text: str) -> AudioProviderMetrics:
+        assert self.runtime is not None
+        self.capture_states.append(self.runtime._capture_enabled)
+        return super().speak(text)
+
+
 def _response(**overrides: object) -> dict[str, object]:
     value: dict[str, object] = {
         "speech_text": "Widzę kubek.",
@@ -209,6 +246,17 @@ def test_high_scene_uncertainty_is_reflected_in_answer() -> None:
     assert result.confidence == 0.65
     assert result.semantic_reaction is SemanticReaction.UNCERTAIN
     assert "nie jestem pewien" in result.speech_text.casefold()
+
+
+def test_camera_uncertainty_does_not_pollute_general_conversation() -> None:
+    raw = CognitiveResponse.from_mapping(_response(speech_text="Potrafię rozmawiać po polsku."))
+    result = CognitiveResponsePolicy().validate(
+        raw,
+        _packet(confidence=0.2, uncertainty="high"),
+        "Co potrafisz?",
+    )
+    assert result.speech_text == "Potrafię rozmawiać po polsku."
+    assert result.semantic_reaction is SemanticReaction.ACKNOWLEDGE
 
 
 def test_context_marks_seen_memory_inference_and_unknown_separately(tmp_path: Path) -> None:
@@ -448,6 +496,36 @@ def test_vad_uses_start_and_end_hysteresis() -> None:
     assert vad.process(quiet).speech_ended
 
 
+def test_adaptive_vad_keeps_a_quiet_phrase_open_during_short_pause() -> None:
+    vad = EnergyVoiceActivityDetector(threshold_rms=0.01, start_blocks=2, end_blocks=4)
+    speech = AudioChunk(np.ones(160, dtype=np.float32) * 0.04, 16000, 1.0)
+    quiet = AudioChunk(np.zeros(160, dtype=np.float32), 16000, 2.0)
+    vad.process(speech)
+    assert vad.process(speech).speech_started
+    for _ in range(3):
+        assert not vad.process(quiet).speech_ended
+    assert vad.process(speech).active
+    for _ in range(3):
+        assert not vad.process(quiet).speech_ended
+    assert vad.process(quiet).speech_ended
+
+
+def test_fast_text_mode_streams_plain_answer_without_structured_overhead(tmp_path: Path) -> None:
+    store = ConversationMemoryStore(tmp_path / "fast.sqlite3")
+    provider = ScriptedLanguageModelProvider(
+        _response(speech_text="<think>ukryte</think> Jasne, rozumiem cię.")
+    )
+    orchestrator = ConversationOrchestrator(provider, store, fast_text_mode=True)
+    streamed: list[str] = []
+    response = orchestrator.process("Rozumiesz mnie?", _packet(), streamed.append)
+    assert response.speech_text == "Jasne, rozumiem cię."
+    assert response.response_type is ResponseType.ANSWER
+    assert orchestrator.last_context is not None
+    assert "Zwróć wyłącznie obiekt JSON" not in orchestrator.last_context.system_prompt
+    assert streamed
+    store.close()
+
+
 def test_gpu_arbiter_reserves_conversation_priority() -> None:
     arbiter = GPUResourceArbiter(6140)
     arbiter.set_conversation_priority(True, 3000)
@@ -506,6 +584,36 @@ def test_mock_audio_flows_from_utterance_through_stt_to_tts(tmp_path: Path) -> N
     assert runtime.snapshot().user_text == "Co trzymam?"
     assert runtime.snapshot().stt_latency_ms == 12.0
     assert runtime.snapshot().tts_latency_ms == 18.0
+    runtime.close()
+
+
+def test_microphone_is_suppressed_during_tts_and_resumes_after_turn(tmp_path: Path) -> None:
+    store = ConversationMemoryStore(tmp_path / "no-echo.sqlite3")
+    microphone = _MockMicrophone()
+    tts = _CaptureAwareTTS()
+    runtime = ConversationRuntime(
+        ConversationOrchestrator(ScriptedLanguageModelProvider(_response()), store),
+        NonverbalBehaviorPlanner(),
+        tts,
+        stt=_MockSTT(),
+        microphone=microphone,
+        vad=EnergyVoiceActivityDetector(0.05, start_blocks=1, end_blocks=1),
+        minimum_utterance_seconds=0.01,
+    )
+    tts.runtime = runtime
+    runtime.update_world(_packet(user_engaged=True, motion_state="ENABLED"))
+    runtime.start()
+    assert runtime.start_listening().ready
+    microphone.emit(np.ones(800, dtype=np.float32) * 0.2, 1.0)
+    microphone.emit(np.zeros(800, dtype=np.float32), 1.05)
+    deadline = time.monotonic() + 2.0
+    while not tts.spoken and time.monotonic() < deadline:
+        time.sleep(0.01)
+    assert tts.capture_states == [False]
+    deadline = time.monotonic() + 2.0
+    while not runtime._capture_enabled and time.monotonic() < deadline:
+        time.sleep(0.01)
+    assert runtime._capture_enabled
     runtime.close()
 
 
