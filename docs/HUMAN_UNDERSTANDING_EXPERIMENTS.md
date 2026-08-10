@@ -1,7 +1,7 @@
 # Human Understanding V2 — testy akceptacyjne w pokoju
 
-Przed testem uruchom `SETUP_VALE.bat`, wybierz kamerę i włącz
-`START_VALE_SIMULATION.bat`. Nie włączaj zapisu datasetu. Telemetrię CSV można
+Przed testem uruchom `1_INSTALUJ_VALE.bat` (opcja 1), w razie potrzeby wybierz kamerę
+(opcja 3), a następnie włącz `2_URUCHOM_VALE.bat`. Nie włączaj zapisu datasetu. Telemetrię CSV można
 włączyć klawiszem `R`; nie zawiera obrazu.
 
 ## Formularz wyniku

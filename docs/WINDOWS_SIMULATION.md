@@ -5,13 +5,13 @@
 1. Zainstaluj Python 3.12 lub nowszy.
 2. Podczas instalacji zaznacz `Add Python to PATH`.
 3. Otwórz folder sklonowanego repozytorium `vale`.
-4. Uruchom `SETUP_VALE.bat`.
+4. Uruchom `1_INSTALUJ_VALE.bat` i wybierz opcję 1.
 5. Poczekaj na komunikat o pomyślnym zakończeniu instalacji.
 
 ## Wybór Creative Live!Cam
 
 1. Zamknij Teams, Zoom, Discord, aplikację Aparat i karty przeglądarki używające kamery.
-2. Uruchom `SELECT_VALE_CAMERA.bat`.
+2. Uruchom `1_INSTALUJ_VALE.bat` i wybierz opcję 3.
 3. Program pokaże kolejno obraz z wykrytych urządzeń.
 4. Gdy zobaczysz obraz z Creative Live!Cam, naciśnij `Enter` albo `Y`.
 5. `Spacja` albo `N` przechodzi do następnej kamery, a `Q` anuluje wybór.
@@ -20,7 +20,7 @@ Wybór zostaje zapisany lokalnie w `.vale-camera-index` i nie pojawia się jako 
 
 ## Uruchomienie
 
-Uruchom `START_VALE_SIMULATION.bat`.
+Uruchom `2_URUCHOM_VALE.bat`.
 
 Powinny otworzyć się trzy okna: kamera, twarz VALE i symulator ruchu. Usiądź przed kamerą i poruszaj głową na boki. Ramka powinna wskazać największą twarz, źrenice powinny podążać w jej kierunku, a symulator ruchu powinien pokazywać zmianę pan i tilt.
 
@@ -33,7 +33,8 @@ Przy obracaniu głowy etykieta nad ramką może zmieniać się między `frontal`
 
 ## Diagnostyka
 
-Uruchom `VERIFY_VALE.bat`. Jeżeli pojawi się błąd, zrób zrzut całego okna i zachowaj komunikat od pierwszej czerwonej linii.
+Uruchom `3_SPRAWDZ_VALE.bat`. Jeżeli pojawi się błąd, zrób zrzut całego okna i
+zachowaj komunikat od pierwszej czerwonej linii.
 
 ## Typowe problemy
 
@@ -43,7 +44,8 @@ Kliknij plik prawym przyciskiem i wybierz `Uruchom`. Jeżeli pojawi się SmartSc
 
 ### Nie znaleziono Pythona
 
-Zainstaluj Python 3.12+ i zaznacz `Add Python to PATH`, a następnie uruchom `SETUP_VALE.bat` ponownie.
+Zainstaluj Python 3.12+ i zaznacz `Add Python to PATH`, a następnie ponownie uruchom
+`1_INSTALUJ_VALE.bat` i wybierz opcję 1.
 
 ### Kamera jest zajęta
 
@@ -51,4 +53,7 @@ Zamknij aplikacje korzystające z kamery, na przykład Teams, Zoom, Discord albo
 
 ### Pojawia się CAMERA OFFLINE
 
-Program działa, ale nie mógł otworzyć zapisanego urządzenia. Uruchom ponownie `SELECT_VALE_CAMERA.bat`. Starsze kamery Creative mogą potrzebować kilku chwil na pierwszą klatkę; VALE próbuje kilka backendów Windows i daje urządzeniu krótki czas na rozgrzanie.
+Program działa, ale nie mógł otworzyć zapisanego urządzenia. Uruchom ponownie
+`1_INSTALUJ_VALE.bat` i wybierz opcję 3. Starsze kamery Creative mogą potrzebować
+kilku chwil na pierwszą klatkę; VALE próbuje kilka backendów Windows i daje urządzeniu
+krótki czas na rozgrzanie.

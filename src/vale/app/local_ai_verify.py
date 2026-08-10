@@ -6,7 +6,7 @@ from vale.scene.model_registry import load_model_registry
 
 
 def main() -> None:
-    print("LOCAL_AI_VERIFY")
+    print("VALE - MODELE LOCAL AI")
     print(f"Python: {platform.python_version()}")
     try:
         import torch

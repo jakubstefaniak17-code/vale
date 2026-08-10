@@ -24,7 +24,7 @@ Klawisze `1..9`: twarz, poza, dłonie, obiekty, głębokość, segmentacja, rela
 wskazywanie i obserwowalne sygnały mimiczne. Gwiazdka przy głębokości oznacza wartość
 względną/przybliżoną, nigdy odległość w metrach.
 
-Instalacja lekkich modeli: dwuklik `SETUP_VALE_SCENE_AI.bat`. Lista modeli i warunki
+Instalacja lekkich modeli: dwuklik `1_INSTALUJ_VALE.bat` i opcja 1. Lista modeli i warunki
 użycia są w `docs/MODEL_LICENSES.md`.
 
 ![Syntetyczny zrzut kontrolny GUI V3](assets/v3-scene-world-understanding-demo.png)

@@ -8,11 +8,11 @@ ignorowanym przez Git katalogu `models/local_ai/`.
 
 ## Uruchomienie bez terminala
 
-1. Uruchom `SETUP_VALE.bat` jak dotychczas.
-2. Uruchom `SETUP_VALE_LOCAL_AI.bat` i wybierz tylko potrzebny model. Instalator nie
-   pobiera automatycznie całego zestawu.
-3. Uruchom `LOCAL_AI_VERIFY.bat`. Kontrola pokazuje CUDA, GPU, VRAM i sumy SHA256.
-4. Uruchom `START_VALE_SIMULATION.bat`.
+1. Uruchom `1_INSTALUJ_VALE.bat` i wybierz opcję 1.
+2. W tym samym instalatorze wybierz opcję 2, a następnie tylko potrzebny model.
+   Instalator nie pobiera automatycznie całego zestawu.
+3. Uruchom `3_SPRAWDZ_VALE.bat`. Kontrola pokazuje CUDA, GPU, VRAM i sumy SHA256.
+4. Uruchom `2_URUCHOM_VALE.bat`.
 
 Domyślny profil `FULL LOCAL AI` używa Depth Anything do względnej głębi. Grounding
 DINO i SmolVLM są uruchamiane tylko przez potwierdzone zdarzenie sceny. Tryby debug:

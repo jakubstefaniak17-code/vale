@@ -43,6 +43,6 @@ przegląd prawny; warianty Base/Large/Giant pozostają wykluczone jako CC-BY-NC-
 
 ## Odtworzenie
 
-- `LOCAL_AI_VERIFY.bat` — CUDA, GPU, wersje i SHA256.
+- `3_SPRAWDZ_VALE.bat` — CUDA, GPU, wersje i SHA256.
 - `vale-model-benchmark --runs 4` — sekwencyjny test Depth i Grounding na kamerze.
 - `pytest` — testy używają atrap providerów i nie wymagają GPU ani pobranych wag.

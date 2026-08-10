@@ -84,7 +84,7 @@ def main() -> None:
     keys = tuple(registry) if selected == "all" else (selected,)
     for key in keys:
         _install(registry[key])
-    print("\nGotowe. Uruchom LOCAL_AI_VERIFY.bat, aby sprawdzic srodowisko.")
+    print("\nGotowe. Uruchom 3_SPRAWDZ_VALE.bat, aby sprawdzic srodowisko.")
 
 
 if __name__ == "__main__":

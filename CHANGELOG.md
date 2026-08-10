@@ -7,7 +7,8 @@
 - zunifikowane Evidence, ostrożna fusion i strukturalny ConversationContextPacket,
 - prawdziwy lifecycle modeli, pomiar RAM/VRAM, eviction, kolejka latest-wins i GPU arbiter,
 - jeden Attention Manager, gaze decay, look-away/re-engagement, budżet reakcji i habituacja,
-- panel Local AI, menu instalacji, SHA256, LOCAL_AI_VERIFY i benchmark Creative Live!Cam,
+- panel Local AI, menu instalacji, kontrola SHA256 i benchmark Creative Live!Cam,
+- uproszczony start na Windows: tylko trzy ponumerowane pliki instaluj/uruchom/sprawdź,
 - 126 testów bez wymogu GPU w CI; brak STT, TTS, dialogu i pełnego LLM.
 
 ## 0.5.0 — Scene & World Understanding Lab V3

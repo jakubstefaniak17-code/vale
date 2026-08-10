@@ -4,7 +4,7 @@
 
 Automatyczna bramka obejmuje 126 testów, Ruff, mypy strict, compileall i self-test.
 Ciężkie providery są zastępowane atrapami, dlatego CI nie wymaga GPU ani wag. Lokalnie
-`LOCAL_AI_VERIFY.bat` sprawdza CUDA, nazwę GPU, VRAM oraz SHA256 wszystkich wybranych
+`3_SPRAWDZ_VALE.bat` sprawdza CUDA, nazwę GPU, VRAM oraz SHA256 wszystkich wybranych
 modeli. Benchmark Creative Live!Cam jest opisany w `LOCAL_AI_BENCHMARKS.md`.
 
 ## Scene & World Understanding V3
