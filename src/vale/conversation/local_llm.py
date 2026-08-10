@@ -44,7 +44,7 @@ def _vram_mb() -> int:
 
         if torch.cuda.is_available():
             free, total = torch.cuda.mem_get_info()
-            return round((total - free) / 1024 / 1024)
+            return int(round((int(total) - int(free)) / 1024 / 1024))
     except ImportError:
         pass
     return 0
