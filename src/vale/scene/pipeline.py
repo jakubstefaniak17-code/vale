@@ -97,7 +97,15 @@ class SceneUnderstandingPipeline:
                 error = str(caught)
         elif self._objects:
             self._objects = self.tracker.update((), timestamp, camera)
-        interactions = self.interactions.update(human, self._objects, timestamp)
+        hand_depths = ()
+        if human is not None and hasattr(self.depth, "relative_at_points"):
+            points = tuple(
+                (point.x, point.y)
+                for side in ("left_wrist", "right_wrist")
+                if (point := human.point(side)) is not None
+            )
+            hand_depths = self.depth.relative_at_points(points)
+        interactions = self.interactions.update(human, self._objects, timestamp, hand_depths)
         rays = self.pointing.resolve(human, self._objects, timestamp)
         extra_edges = list(self.interactions.relations(interactions, timestamp))
         for ray in rays:
