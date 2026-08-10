@@ -1,0 +1,51 @@
+hardware_profile:
+  cpu: Intel Core i5-13420H
+  ram_gb: 16
+  gpu: NVIDIA RTX 4050 Laptop
+  vram_gb: 4
+  python: "3.12"
+
+models:
+  object_detector:
+    provider: mediapipe_tasks
+    model: EfficientDet-Lite0
+    enabled: true
+    lazy: true
+    frequency_hz: 5
+    device: cpu
+    license_review: required_for_downloaded_weights
+  open_vocabulary:
+    provider: grounding_dino
+    model: IDEA-Research/grounding-dino-tiny
+    enabled: false
+    event_driven: true
+    estimated_vram_mb: 1400
+    license: Apache-2.0
+  segmentation:
+    provider: sam2
+    model: sam2.1_hiera_tiny
+    enabled: false
+    event_driven: true
+    estimated_vram_mb: 1800
+    license: Apache-2.0
+  depth:
+    provider: depth_anything_v2
+    model: depth-anything/Depth-Anything-V2-Small-hf
+    enabled: false
+    event_driven: true
+    estimated_vram_mb: 1200
+    license: Apache-2.0
+  semantic_vision:
+    provider: florence2
+    model: microsoft/Florence-2-base-ft
+    enabled: false
+    event_driven: true
+    estimated_vram_mb: 1800
+    license: MIT
+  vlm:
+    provider: smolvlm2
+    model: HuggingFaceTB/SmolVLM2-500M-Video-Instruct
+    enabled: false
+    event_driven: true
+    estimated_vram_mb: 1800
+    license: Apache-2.0

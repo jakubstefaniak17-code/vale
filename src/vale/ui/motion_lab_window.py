@@ -8,6 +8,7 @@ import numpy as np
 from vale.common.config import MotionConfig
 from vale.motion.models import MotionState, TrackingMode
 from vale.perception.models import ProviderMetrics
+from vale.scene.models import SceneSnapshot
 from vale.understanding.models import (
     HumanUnderstandingState,
     SemanticHumanEvent,
@@ -28,7 +29,7 @@ class LiveTuning:
 
 
 class MotionLabWindow:
-    NAME = "VALE Human Understanding Lab V2"
+    NAME = "VALE Scene & World Understanding Lab V3"
 
     def __init__(self, config: MotionConfig) -> None:
         self._defaults = config
@@ -114,10 +115,12 @@ class MotionLabWindow:
         understanding: HumanUnderstandingState | None = None,
         understanding_events: tuple[SemanticHumanEvent, ...] = (),
         understanding_metrics: UnderstandingMetrics | None = None,
+        scene: SceneSnapshot | None = None,
     ) -> np.ndarray:
         provider_metrics = provider_metrics or ProviderMetrics()
         understanding = understanding or HumanUnderstandingState()
         understanding_metrics = understanding_metrics or UnderstandingMetrics()
+        scene = scene or SceneSnapshot()
         canvas = np.zeros((900, 1280, 3), dtype=np.uint8)
         canvas[:] = (20, 23, 28)
         camera_view = cv2.resize(camera, (720, 500))
@@ -191,16 +194,42 @@ class MotionLabWindow:
             cv2.putText(canvas, line, (18, uy), 0, 0.46, (205, 215, 225), 1, cv2.LINE_AA)
             uy += 22
 
-        cv2.putText(canvas, "EVENT TIMELINE", (790, 707), 0, 0.55, (150, 210, 245), 2)
+        cv2.putText(canvas, "SCENE GRAPH / TIMELINE", (790, 707), 0, 0.55, (150, 210, 245), 2)
         ey = 733
-        for event in understanding_events[-6:]:
+        scene_lines = [
+            (
+                f"{scene.provider_name}  OBJECTS {len(scene.objects)}  "
+                f"NODES {len(scene.graph.nodes)}  EDGES {len(scene.graph.edges)}"
+            ),
+            (
+                "INTERACTION --"
+                if not scene.interactions
+                else f"INTERACTION {scene.interactions[0].type.value} "
+                f"{scene.interactions[0].object_id}"
+            ),
+            (
+                "POINTING --"
+                if not scene.pointing
+                else "POINTING "
+                f"{scene.pointing[0].target_object_id or scene.pointing[0].fallback_direction}"
+            ),
+            "CHANGE --" if not scene.changes else f"CHANGE {scene.changes[-1].description}",
+            "CUE --" if not scene.expressions else f"CUE {scene.expressions[0].cue.value}",
+        ]
+        for label in scene_lines:
+            cv2.putText(canvas, label, (790, ey), 0, 0.40, (190, 215, 205), 1, cv2.LINE_AA)
+            ey += 19
+        for event in understanding_events[-2:]:
             label = f"{event.timestamp:8.1f}  {event.type.value}  {event.confidence:.2f}"
             cv2.putText(canvas, label, (790, ey), 0, 0.42, (190, 205, 220), 1, cv2.LINE_AA)
             ey += 21
 
         cv2.putText(
             canvas,
-            "KEYS: V RAW/VALE  R RECORD  P PRIVACY  1 FACE  2 POSE  3 HANDS  4 EVENTS  E STOP  Q",
+            (
+                "KEYS: V MODE R REC P PRIVACY  1 FACE 2 POSE 3 HANDS 4 OBJ "
+                "5 DEPTH 6 SEG 7 REL 8 POINT 9 CUE E STOP Q"
+            ),
             (18, 890),
             0,
             0.43,

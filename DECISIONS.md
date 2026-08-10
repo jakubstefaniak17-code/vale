@@ -1,5 +1,25 @@
 # Dziennik decyzji
 
+## ADR-013: względna głębokość bez fałszywych metrów
+
+Bez kalibracji V3 zapisuje wyłącznie klasy względne i źródło estymacji. Układ świata
+jest niedostępny, dopóki kamera, FOV i orientacja pan/tilt nie zostaną skalibrowane.
+
+## ADR-014: ciężkie modele są leniwe i zdarzeniowe
+
+Grounding DINO, SAM 2, Depth Anything, Florence-2 i SmolVLM2 nie należą do bazowej
+instalacji. Manager nie pozwala przekroczyć budżetu 3200 MB VRAM.
+
+## ADR-015: sygnały mimiczne nie są emocjami
+
+V3 przechowuje wyłącznie obserwowalne cues i przybliżone AU. Nie ma stanów typu
+`USER_HAPPY` lub `USER_SAD`; decyzje społeczne są krótkie, filtrowane i nie kopiują mimiki.
+
+## ADR-016: pamięć sceny nie przechowuje obrazów
+
+SQLite zawiera metadane obiektów, relacji i zdarzeń. Prywatność czyści wszystkie bufory
+wizualne i zatrzymuje inferencję przed zapisaniem aktualizacji.
+
 ## ADR-012: perception i understanding są osobnymi warstwami
 
 V1 mierzy geometrię; V2 interpretuje sekwencje. Observation, Action, Inference i

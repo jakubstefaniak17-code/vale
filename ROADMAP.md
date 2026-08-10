@@ -1,5 +1,14 @@
 # Roadmap VALE
 
+## Zrealizowane — V3 / 0.5.0
+
+- [x] stabilne obiekty, głębokość względna, strefy i graf sceny,
+- [x] interakcje, wskazywanie, zmiany i pamięć sceny,
+- [x] bezpieczne behavior intents i GUI V3,
+- [x] providery opcjonalne, scheduler, budżety i rejestr licencji.
+
+V4 nie jest planowane w tym etapie; kolejny zakres wymaga osobnej decyzji projektowej.
+
 ## Human Understanding Lab V2 — DONE programowo
 
 Wersja 0.4.0 zawiera action recognition, semantic events, episodes, World Model,

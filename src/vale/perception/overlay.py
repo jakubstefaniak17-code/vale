@@ -52,6 +52,12 @@ class OverlaySettings:
     pose: bool = True
     hands: bool = True
     events: bool = True
+    objects: bool = True
+    depth: bool = False
+    segmentation: bool = False
+    relations: bool = False
+    pointing: bool = True
+    expressions: bool = True
 
 
 def draw_human_overlay(

@@ -33,6 +33,23 @@ from vale.perception.overlay import (
 )
 from vale.perception.provider import build_human_pose_provider
 from vale.perception.worker import HumanPerceptionWorker
+from vale.scene.attention import SceneAttentionAdapter
+from vale.scene.behavior import SceneBehaviorPolicy
+from vale.scene.expressions import (
+    DisabledFacialExpressionProvider,
+    MediaPipeBlendshapeProvider,
+)
+from vale.scene.memory import SceneMemoryStore
+from vale.scene.models import CameraPose, SceneSnapshot
+from vale.scene.overlay import draw_scene_overlay
+from vale.scene.pipeline import ScenePipelineConfig, SceneUnderstandingPipeline
+from vale.scene.providers import (
+    ApproximateRelativeDepthProvider,
+    DisabledObjectDetector,
+    MediaPipeObjectDetector,
+)
+from vale.scene.worker import SceneUnderstandingWorker
+from vale.scene.world_model import WorldModelV3
 from vale.telemetry.metrics import calculate_metrics
 from vale.telemetry.recorder import TelemetryRecorder, TelemetrySample
 from vale.ui.motion_lab_window import LiveTuning, MotionLabWindow
@@ -57,7 +74,7 @@ _LOGGER = logging.getLogger(__name__)
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="VALE Human Understanding Lab V2")
+    parser = argparse.ArgumentParser(description="VALE Scene & World Understanding Lab V3")
     parser.add_argument("--config", type=Path, default=Path("config/default.yaml"))
     parser.add_argument("--camera", type=int)
     parser.add_argument("--video", type=str)
@@ -166,6 +183,43 @@ class MotionLab:
         self.face = RobotFaceDisplay(config.face)
         self.gaze = EyeHeadCoordinator(config.attention.eye_head_coordination)
         self.human_attention = BehaviorAttentionAdapter()
+        object_model = Path(config.scene.object_model_path)
+        object_detector = (
+            MediaPipeObjectDetector(
+                object_model,
+                config.scene.minimum_object_confidence,
+            )
+            if config.scene.enabled
+            and config.scene.object_provider == "mediapipe_tasks"
+            and object_model.is_file()
+            else DisabledObjectDetector()
+        )
+        scene_memory = (
+            SceneMemoryStore(Path(config.scene.scene_database_path))
+            if config.scene.enabled
+            else None
+        )
+        self.scene_pipeline = SceneUnderstandingPipeline(
+            object_detector,
+            ApproximateRelativeDepthProvider(),
+            ScenePipelineConfig(object_hz=config.scene.object_inference_hz),
+            scene_memory,
+        )
+        self.scene_behavior = SceneBehaviorPolicy()
+        self.scene_attention = SceneAttentionAdapter()
+        self.world_model = WorldModelV3()
+        expression_model = Path(config.scene.expression_model_path)
+        self.expression_provider = (
+            MediaPipeBlendshapeProvider(expression_model)
+            if config.scene.enabled
+            and config.scene.expression_provider == "mediapipe_blendshapes"
+            and expression_model.is_file()
+            else DisabledFacialExpressionProvider()
+        )
+        self.scene_worker = SceneUnderstandingWorker(
+            self.scene_pipeline,
+            self.expression_provider,
+        )
         routine_store = RoutineStore(config.understanding.routine_database_path)
         semantic_worker = SemanticVisionWorker(
             DisabledSemanticVisionProvider(),
@@ -197,6 +251,7 @@ class MotionLab:
         self.overlay = OverlaySettings()
         self._last_human_frame_timestamp = float("-inf")
         self._last_understanding_timestamp = float("-inf")
+        self._last_scene_frame_timestamp = float("-inf")
         self._camera_times: deque[float] = deque(maxlen=90)
 
     def _new_worker(self) -> CameraVisionWorker:
@@ -210,6 +265,8 @@ class MotionLab:
         self.worker.start()
         self.human_worker.start()
         self.understanding_worker.start()
+        self.scene_worker.start()
+        self.scene_worker.set_enabled(self.config.scene.enabled)
         self.understanding_worker.set_enabled(self.config.understanding.enabled)
         previous = time.monotonic()
         last_telemetry = 0.0
@@ -256,6 +313,40 @@ class MotionLab:
                     human_state,
                     understanding_snapshot.state.behavior_intent,
                     now,
+                )
+                camera_pose = CameraPose(
+                    pan_deg=motion.actual_pose.pan_deg - self.config.motion.pan.neutral_deg,
+                    tilt_deg=motion.actual_pose.tilt_deg - self.config.motion.tilt.neutral_deg,
+                )
+                if (
+                    not self.privacy
+                    and snapshot.frame is not None
+                    and snapshot.timestamp > self._last_scene_frame_timestamp
+                ):
+                    self.scene_worker.submit(
+                        snapshot.frame,
+                        snapshot.timestamp,
+                        human_observation,
+                        camera_pose,
+                    )
+                    self._last_scene_frame_timestamp = snapshot.timestamp
+                scene_snapshot = self.scene_worker.snapshot()
+                scene_decision = self.scene_behavior.decide(
+                    scene_snapshot,
+                    now,
+                    self.emergency,
+                    self.privacy,
+                )
+                scene_target = self.scene_attention.select(scene_decision, scene_snapshot)
+                if scene_target is not None:
+                    human_target = scene_target
+                self.world_model.update(
+                    now,
+                    understanding_snapshot.state,
+                    scene_snapshot,
+                    scene_decision,
+                    human_target,
+                    self.privacy,
                 )
                 observation = self._attention_observation(
                     detection, human_target, human_observation, now
@@ -312,6 +403,7 @@ class MotionLab:
                     self.overlay,
                     attention_xy,
                 )
+                panel = draw_scene_overlay(panel, scene_snapshot, self.overlay)
                 target_xy = (
                     None
                     if observation is None
@@ -334,6 +426,7 @@ class MotionLab:
                         human_state,
                         human_target,
                         understanding_snapshot,
+                        scene_snapshot,
                     )
                     self.recorder.append(sample)
                     self.samples.append(sample)
@@ -363,6 +456,7 @@ class MotionLab:
                     understanding_snapshot.state,
                     understanding_snapshot.events,
                     understanding_snapshot.metrics,
+                    scene_snapshot,
                 )
                 key = self.window.show(canvas)
                 if self.window.emergency_clicked:
@@ -379,6 +473,7 @@ class MotionLab:
             self.actuator.close()
             self.human_worker.close()
             self.understanding_worker.close()
+            self.scene_worker.close()
             self.worker.close()
             self.window.close()
 
@@ -442,6 +537,7 @@ class MotionLab:
         human_state: HumanState,
         human_target: HumanAttentionTarget | None,
         understanding: UnderstandingSnapshot,
+        scene: SceneSnapshot,
     ) -> TelemetrySample:
         x = None if observation is None else observation.center_x_normalized
         y = None if observation is None else observation.center_y_normalized
@@ -490,6 +586,14 @@ class MotionLab:
             understanding.metrics.action_latency_ms,
             understanding.metrics.semantic_latency_ms,
             understanding.metrics.pipeline_latency_ms,
+            len(scene.objects),
+            len(scene.graph.edges),
+            "" if not scene.interactions else scene.interactions[0].type.value,
+            ""
+            if not scene.pointing or scene.pointing[0].target_object_id is None
+            else scene.pointing[0].target_object_id,
+            "" if not scene.expressions else scene.expressions[0].cue.value,
+            "" if not scene.changes else scene.changes[-1].type.value,
         )
 
     def _handle_key(self, key: int) -> None:
@@ -519,6 +623,8 @@ class MotionLab:
             if self.privacy:
                 self.human_worker.set_enabled(False)
                 self.understanding_worker.set_enabled(False)
+                self.scene_worker.set_enabled(False)
+                self.scene_behavior.clear()
                 self.human_attention.clear()
                 self.worker.close()
             else:
@@ -526,6 +632,7 @@ class MotionLab:
                 self.worker.start()
                 self.human_worker.set_enabled(True)
                 self.understanding_worker.set_enabled(self.config.understanding.enabled)
+                self.scene_worker.set_enabled(self.config.scene.enabled)
         elif key == ord("1"):
             self.overlay.face = not self.overlay.face
         elif key == ord("2"):
@@ -533,7 +640,17 @@ class MotionLab:
         elif key == ord("3"):
             self.overlay.hands = not self.overlay.hands
         elif key == ord("4"):
-            self.overlay.events = not self.overlay.events
+            self.overlay.objects = not self.overlay.objects
+        elif key == ord("5"):
+            self.overlay.depth = not self.overlay.depth
+        elif key == ord("6"):
+            self.overlay.segmentation = not self.overlay.segmentation
+        elif key == ord("7"):
+            self.overlay.relations = not self.overlay.relations
+        elif key == ord("8"):
+            self.overlay.pointing = not self.overlay.pointing
+        elif key == ord("9"):
+            self.overlay.expressions = not self.overlay.expressions
 
     def _camera_fps(self) -> float:
         if len(self._camera_times) < 2:

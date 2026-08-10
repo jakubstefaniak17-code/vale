@@ -7,6 +7,7 @@ from vale.telemetry.recorder import TelemetryRecorder, TelemetrySample
 from vale.telemetry.replay import (
     interpret_human_replay,
     load_human_geometry_replay,
+    load_scene_metadata_replay,
     load_target_replay,
     replay_understanding,
 )
@@ -73,3 +74,22 @@ def test_human_geometry_replay_contains_no_image(tmp_path) -> None:  # type: ign
     cognitive = replay_understanding(path)
     assert cognitive[0].state.person_id == "person-7"
     assert cognitive[0].state.pose_confidence == 0.91
+
+
+def test_scene_metadata_replay_contains_no_pixels(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    recorder = TelemetryRecorder(tmp_path)
+    path = recorder.start()
+    recorder.append(
+        replace(
+            sample(1.0, 0.1, 91.0),
+            scene_object_count=3,
+            scene_relation_count=7,
+            pointing_target="cup-001",
+            expression_cue="SMILE",
+        )
+    )
+    recorder.stop()
+    scene = load_scene_metadata_replay(path)[0]
+    assert scene["object_count"] == 3
+    assert scene["pointing_target"] == "cup-001"
+    assert "image" not in scene and "pixels" not in scene

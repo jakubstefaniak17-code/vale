@@ -1,4 +1,13 @@
-# VALE — Human Understanding Lab / robot biurkowy
+# VALE — Scene & World Understanding Lab / robot biurkowy
+
+Wersja `0.5.0` dodaje V3: lokalne wykrywanie i stabilne śledzenie obiektów, względną
+głębokość, strefy pokoju, graf sceny, interakcje człowiek–obiekt, cel wskazywania,
+potwierdzane zmiany sceny, pamięć metadanych SQLite oraz ostrożne, obserwowalne sygnały
+mimiczne. Cały działający pipeline V2 pozostaje dostępny, także bez modeli V3.
+
+Po zwykłym `SETUP_VALE.bat` możesz opcjonalnie uruchomić dwuklikiem
+`SETUP_VALE_SCENE_AI.bat`, aby pobrać lekkie modele sceny. Ciężkie modele są domyślnie
+wyłączone. Dokumentacja: `docs/SCENE_UNDERSTANDING.md` i `docs/MODEL_LICENSES.md`.
 
 Wersja `0.4.0` dodaje temporalne rozpoznawanie czynności, zdarzenia semantyczne,
 epizody, ograniczony World Model, novelty/social salience, routine candidates oraz
@@ -27,7 +36,8 @@ VALE 0.1.2 to działający MVP warstwy ruchu i obrazu robota biurkowego: kamera 
 
 ## Stan projektu
 
-Aktualna wersja obejmuje priorytety 1–8 w minimalnym, testowalnym zakresie. Nie zawiera jeszcze rozpoznawania mowy, modelu językowego, syntezy mowy ani pamięci.
+Aktualna wersja obejmuje lokalny Digital Twin V3 i pamięć metadanych sceny. Nie zawiera
+jeszcze rozpoznawania mowy, chmurowego modelu językowego ani syntezy mowy.
 
 ## Wymagania
 
@@ -49,6 +59,10 @@ Nie potrzebujesz PowerShella ani terminala.
 
 Instalator `SETUP_VALE.bat` pobiera oficjalne modele MediaPipe do `models/human/`.
 Są to lokalne pliki wykonywane na komputerze; kamera nie łączy się z usługą chmurową.
+
+Opcjonalny `SETUP_VALE_SCENE_AI.bat` pobiera lekkie modele do `models/scene/`.
+Klawisze `1`–`9` przełączają warstwy V3. Klawisz `P` nadal natychmiast zatrzymuje
+przetwarzanie wizualne i czyści bufory prywatności.
 
 ## Human Perception Lab V1
 

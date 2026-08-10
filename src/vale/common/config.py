@@ -144,6 +144,45 @@ class UnderstandingConfig:
 
 
 @dataclass(frozen=True, slots=True)
+class SceneConfig:
+    enabled: bool = True
+    object_provider: str = "mediapipe_tasks"
+    object_model_path: str = "models/scene/efficientdet_lite0.tflite"
+    object_inference_hz: float = 5.0
+    minimum_object_confidence: float = 0.35
+    depth_provider: str = "approximate_relative"
+    segmentation_provider: str = "disabled"
+    scene_database_path: str = "data/scene/world.sqlite"
+    expression_provider: str = "mediapipe_blendshapes"
+    expression_model_path: str = "models/scene/face_landmarker.task"
+    semantic_memory_provider: str = "disabled"
+    vram_budget_mb: int = 3200
+    ram_budget_mb: int = 6000
+
+    def validate(self) -> None:
+        if self.object_provider not in {"mediapipe_tasks", "disabled"}:
+            raise ValueError(f"Unsupported scene.object_provider: {self.object_provider}")
+        if self.depth_provider not in {"approximate_relative", "disabled", "depth_anything_v2"}:
+            raise ValueError(f"Unsupported scene.depth_provider: {self.depth_provider}")
+        if self.segmentation_provider not in {"disabled", "sam2"}:
+            raise ValueError(
+                f"Unsupported scene.segmentation_provider: {self.segmentation_provider}"
+            )
+        if self.expression_provider not in {"disabled", "mediapipe_blendshapes"}:
+            raise ValueError(f"Unsupported scene.expression_provider: {self.expression_provider}")
+        if self.semantic_memory_provider not in {"disabled", "local", "qdrant_local"}:
+            raise ValueError(
+                f"Unsupported scene.semantic_memory_provider: {self.semantic_memory_provider}"
+            )
+        if self.object_inference_hz <= 0.0:
+            raise ValueError("scene.object_inference_hz must be positive")
+        if not 0.0 <= self.minimum_object_confidence <= 1.0:
+            raise ValueError("scene.minimum_object_confidence must be in [0, 1]")
+        if self.vram_budget_mb <= 0 or self.ram_budget_mb <= 0:
+            raise ValueError("scene model budgets must be positive")
+
+
+@dataclass(frozen=True, slots=True)
 class AppConfig:
     simulation: bool
     camera_index: int
@@ -215,6 +254,7 @@ class ValeConfig:
     telemetry: TelemetryConfig = TelemetryConfig()
     perception: PerceptionConfig = PerceptionConfig()
     understanding: UnderstandingConfig = UnderstandingConfig()
+    scene: SceneConfig = SceneConfig()
 
 
 def _axis(data: dict[str, Any]) -> AxisConfig:
@@ -246,6 +286,8 @@ def load_config(path: str | Path) -> ValeConfig:
     perception.validate()
     understanding = UnderstandingConfig(**raw.get("understanding", {}))
     understanding.validate()
+    scene = SceneConfig(**raw.get("scene", {}))
+    scene.validate()
     return ValeConfig(
         app=AppConfig(**raw["app"]),
         serial=SerialConfig(**raw["serial"]),
@@ -256,4 +298,5 @@ def load_config(path: str | Path) -> ValeConfig:
         telemetry=TelemetryConfig(**raw.get("telemetry", {})),
         perception=perception,
         understanding=understanding,
+        scene=scene,
     )

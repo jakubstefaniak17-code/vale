@@ -1,5 +1,13 @@
 # Architektura VALE
 
+## Scene & World Understanding V3
+
+Pakiet `vale.scene` jest lokalną warstwą nad V2. Providery tworzą obserwacje, tracker
+nadaje stabilne ID, pipeline buduje strefy/graf/interakcje/zmiany, a SQLite zapisuje
+wyłącznie metadane. `SceneBehaviorPolicy -> SceneAttentionAdapter` jest jedynym wyjściem
+do istniejącego Attention. Pakiet sceny nie zależy od sterowników sprzętu ani
+`MotionCommand`. `LocalModelManager` kontroluje leniwe modele w budżecie RAM/VRAM.
+
 ## Human Understanding Lab V2 (0.4.0)
 
 `Perception V1 → TemporalActionRecognizer → SemanticEventEngine → EpisodeBuilder →`

@@ -12,3 +12,4 @@ def test_self_test_passes_without_hardware_or_gui() -> None:
     assert "safe tracker: OK" in messages
     assert "simulated controller: OK" in messages
     assert "face renderer: OK" in messages
+    assert "scene understanding core: OK" in messages
