@@ -328,7 +328,7 @@ class LatestInferenceQueue:
                 if self._stop:
                     return
                 job = self._pending.popleft()
-            started = time.monotonic()
+            started_ns = time.perf_counter_ns()
             value: Any = None
             error: str | None = None
             try:
@@ -336,10 +336,11 @@ class LatestInferenceQueue:
             except Exception as caught:  # model boundary must remain fail-soft
                 error = f"{type(caught).__name__}: {caught}"
             completed = time.monotonic()
-            timed_out = completed - started > job.timeout_seconds
+            elapsed_seconds = (time.perf_counter_ns() - started_ns) / 1_000_000_000.0
+            timed_out = elapsed_seconds > job.timeout_seconds
             stale = completed - job.timestamp > self.stale_after_seconds
             if timed_out:
-                error = f"inference timeout after {completed - started:.2f}s"
+                error = f"inference timeout after {elapsed_seconds:.2f}s"
                 value = None
             outcome = InferenceOutcome(job.key, job.timestamp, completed, value, error, stale)
             with self._condition:
