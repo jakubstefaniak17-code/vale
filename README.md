@@ -1,4 +1,10 @@
-# VALE — Scene & World Understanding Lab / robot biurkowy
+# VALE — Local AI & Social Presence Lab / robot biurkowy
+
+Wersja `0.5.1` dodaje V3.1: rzeczywistą lokalną głębię Depth Anything, zdarzeniowy
+Grounding DINO, eksperymentalny SmolVLM2 z bezpiecznym `unknown`, zarządzanie VRAM
+oraz bardziej naturalną uwagę z krótkim odwracaniem wzroku. Uruchom
+`SETUP_VALE_LOCAL_AI.bat`, wybierz modele, a następnie `LOCAL_AI_VERIFY.bat`.
+Szczegóły: `docs/LOCAL_AI_V31.md` i `docs/LOCAL_AI_BENCHMARKS.md`.
 
 Wersja `0.5.0` dodaje V3: lokalne wykrywanie i stabilne śledzenie obiektów, względną
 głębokość, strefy pokoju, graf sceny, interakcje człowiek–obiekt, cel wskazywania,

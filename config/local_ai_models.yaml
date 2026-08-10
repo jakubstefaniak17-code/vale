@@ -1,0 +1,37 @@
+schema_version: 1
+models:
+  depth:
+    title: Depth Anything V2 Small
+    source: depth-anything/Depth-Anything-V2-Small-hf
+    revision: 5426e4f0f36572d16453bbda7a8389317b1bef99
+    target: models/local_ai/depth-anything-v2-small
+    weight: model.safetensors
+    sha256: 3152477ce0d8d6978d76b995120de97cb5b928701fd0f817769f59e249a16b70
+    weights_license: Apache-2.0
+    code_license: Apache-2.0
+    commercial_note: >-
+      Small is declared Apache-2.0; training-data provenance has an open upstream
+      commercial-use question and still requires product legal review.
+    ignore_patterns: []
+  grounding:
+    title: Grounding DINO Tiny
+    source: IDEA-Research/grounding-dino-tiny
+    revision: a2bb814dd30d776dcf7e30523b00659f4f141c71
+    target: models/local_ai/grounding-dino-tiny
+    weight: model.safetensors
+    sha256: 1a2412ef99bd74bcd3c2a246fa1e48581f8889a1300c9051974741314fc042f3
+    weights_license: Apache-2.0
+    code_license: Apache-2.0
+    commercial_note: permissive; retain notices and re-check before release
+    ignore_patterns: [pytorch_model.bin]
+  vlm:
+    title: SmolVLM2-500M-Video-Instruct
+    source: HuggingFaceTB/SmolVLM2-500M-Video-Instruct
+    revision: 7b375e1b73b11138ff12fe22c8f2822d8fe03467
+    target: models/local_ai/smolvlm2-500m
+    weight: model.safetensors
+    sha256: b9bfd456c9472c0acd5719d6e514c4b859891af205ee1a736552fd3497b8b0c3
+    weights_license: Apache-2.0
+    code_license: Apache-2.0
+    commercial_note: output can hallucinate; bounded questions and fail-closed schema required
+    ignore_patterns: [onnx/*]
