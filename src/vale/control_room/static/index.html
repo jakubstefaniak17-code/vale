@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#090a0d">
   <title>VALE — Unified Presence</title>
-  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/styles.css?v=0.9.2">
 </head>
 <body>
   <header class="app-bar">
     <button class="identity" data-view-target="live" aria-label="VALE Live">
       <span class="vale-mark" aria-hidden="true"></span>
-      <span><strong>VALE</strong><small>UNIFIED PRESENCE · 0.9</small></span>
+      <span><strong>VALE</strong><small>EMBODIMENT LAB · 0.9.2</small></span>
     </button>
     <nav class="nav" aria-label="Główne widoki">
       <button class="nav-item active" data-view="live">LIVE</button>
@@ -35,26 +35,8 @@
         </div>
 
         <div id="robotScene" class="robot-scene">
-          <div class="scale-reference"><span>RoArm-M2-S</span><i></i><b>798 mm envelope</b></div>
-          <div class="floor-shadow"></div>
-          <div id="robotRoot" class="robot-root" aria-label="Cyfrowy bliźniak RoArm-M2-S z ekranem VALE">
-            <div class="robot-base"><div class="base-foot"></div><div class="base-body"><span class="base-logo">V</span></div><div class="camera-pod"><i></i><span></span></div></div>
-            <div class="joint joint-j1"><span>J1</span></div>
-            <div class="arm-chain chain-j2">
-              <div class="arm-link link-upper"><i></i><b></b></div>
-              <div class="joint joint-j2"><span>J2</span></div>
-              <div class="arm-chain chain-j3">
-                <div class="arm-link link-forearm"><i></i><b></b></div>
-                <div class="joint joint-j3"><span>J3</span></div>
-                <div class="arm-chain chain-j4">
-                  <div class="wrist-link"></div>
-                  <div class="joint joint-j4"><span>J4</span></div>
-                  <div class="display-mount"></div>
-                  <div id="stageFace" class="face-host"></div>
-                </div>
-              </div>
-            </div>
-          </div>
+          <div id="digitalTwinHost" class="digital-twin-host" aria-label="Digital Twin RoArm-M2-S z ekranem VALE"></div>
+          <div class="twin-provenance"><b>RoArm-M2-S</b><span>OFFICIAL URDF + MESH</span><small>VALE mount / base: PROTOTYPE</small></div>
         </div>
 
         <div class="camera-card">
@@ -96,18 +78,68 @@
     </section>
 
     <section id="labView" class="view lab-view">
-      <header class="section-intro"><small>PRODUCT LAB</small><h1>Jedna postać, wszystkie warstwy.</h1><p>Testuj pełne zachowanie, ruch i charakter na tym samym runtime co widok LIVE.</p></header>
+      <header class="section-intro"><small>EMBODIMENT CALIBRATION · v0.9.2</small><h1>Cel 3D, poza głowy i prawdziwy ruch J1–J4.</h1><p>Kalibruj związek między uwagą, ekranem i całym ciałem przed podłączeniem mechaniki.</p></header>
       <div class="lab-layout">
+        <section class="lab-section twin-lab">
+          <div class="section-title"><div><small>MECHANICAL TRUTH</small><h2>VALE_HEAD_V01 + RoArm-M2-S</h2></div><span id="twinModeStatus">PRODUCT</span></div>
+          <div id="labTwinViewport" class="lab-twin-viewport"></div>
+          <div class="twin-toolbar">
+            <button class="secondary-button active" data-twin-mode="product">PRODUCT</button>
+            <button class="secondary-button" data-twin-mode="engineering">ENGINEERING</button>
+            <button id="orbitToggle" class="secondary-button">ORBIT</button>
+            <button id="resetView" class="secondary-button">RESET VIEW</button>
+            <button id="dimensionsToggle" class="secondary-button">SHOW DIMENSIONS</button>
+            <button id="workspaceToggle" class="secondary-button">WORKSPACE</button>
+            <button id="frustumToggle" class="secondary-button">CAMERA FRUSTUM</button>
+            <button id="gridToggle" class="secondary-button">DESK GRID</button>
+          </div>
+          <div id="dimensionReadout" class="dimension-readout hidden">Wysokość robocza ≈ 720 mm · baza 240 × 205 mm · workspace Ø 1000 mm · ekran 162.56 × 74.46 mm</div>
+        </section>
+        <section class="lab-section target-lab">
+          <div class="section-title"><div><small>ATTENTION TARGET</small><h2>3D target in BASE frame</h2></div><span id="targetSource">SYNTHETIC</span></div>
+          <div id="attentionPresetGrid" class="target-preset-grid"></div>
+          <div id="targetEditor" class="target-editor"></div>
+          <div class="target-nudge-grid">
+            <button data-target-nudge="left">LEFT</button><button data-target-nudge="up">UP</button><button data-target-nudge="far">FAR</button>
+            <button data-target-nudge="right">RIGHT</button><button data-target-nudge="down">DOWN</button><button data-target-nudge="near">NEAR</button>
+          </div>
+        </section>
+        <section class="lab-section joint-lab">
+          <div class="section-title"><div><small>JOINT INSPECTOR</small><h2>Ruch bez jitteru</h2></div><span id="attentionLevel">EYES · L1</span></div>
+          <canvas id="jointChart" class="joint-chart"></canvas>
+          <div id="jointReadout" class="joint-readout"></div>
+          <div id="motionQuality" class="motion-quality"></div>
+        </section>
+        <section class="lab-section pose-lab">
+          <div class="section-title"><div><small>POSE EDITOR</small><h2>Prawdziwe limity J1–J4</h2></div><span>URDF</span></div>
+          <div id="poseEditor" class="pose-editor"></div>
+          <div class="replay-row"><button id="applyTestPose" class="primary-button">ZASTOSUJ TEST POSE</button><button id="saveTestPose" class="secondary-button">SAVE AS TEST POSE</button><span id="savedPoseStatus">nie zapisano</span></div>
+        </section>
         <section class="lab-section motion-lab">
           <div class="section-title"><div><small>MOTION TEST</small><h2>Sekwencje ciała</h2></div><span id="motionLabStatus">RUNTIME</span></div>
           <div id="motionSequenceGrid" class="sequence-grid"></div>
           <div class="replay-row"><button id="recordCharacter" class="secondary-button">NAGRAJ ZACHOWANIE</button><button id="replayCharacter" class="secondary-button" disabled>ODTWÓRZ</button><span id="replayStatus">0 klatek</span></div>
         </section>
-        <section class="lab-section scenario-lab">
+        <section class="lab-section solver-lab">
+          <div class="section-title"><div><small>HEAD POSE SOLVER</small><h2>Desired vs actual</h2></div><span id="solverStatus">READY</span></div>
+          <div id="solverMetrics" class="solver-metrics"></div>
+          <div id="frameReadout" class="frame-readout"></div>
+          <p id="solverWhy" class="solver-why">Select a target to inspect the constrained solution.</p>
+        </section>
+        <section class="lab-section transport-lab">
+          <div class="section-title"><div><small>TRANSPORT</small><h2>Calibration playback</h2></div><span id="embodimentMotionStatus">RUNNING</span></div>
+          <div class="transport-row"><button id="pauseMotion" class="secondary-button">PAUSE</button><button id="stepMotion" class="secondary-button">STEP</button><button id="resetMotion" class="secondary-button">RESET</button><button id="neutralMotion" class="primary-button">VALE NEUTRAL</button><button id="homeMotion" class="secondary-button">MECHANICAL HOME</button></div>
+          <div id="speedControls" class="segmented"><button data-speed="0.1">0.1x</button><button data-speed="0.25">0.25x</button><button data-speed="0.5">0.5x</button><button class="active" data-speed="1">1x</button></div>
+        </section>
+        <section class="lab-section tuning-lab">
+          <div class="section-title"><div><small>LIMITED TUNING</small><h2>Target filter and solver</h2></div><span>SAFE RANGE</span></div>
+          <div id="motionTuning" class="control-grid"></div>
+        </section>
+        <section class="lab-section scenario-lab legacy-lab-section">
           <div class="section-title"><div><small>SCENARIO LAB</small><h2>Pełne sytuacje</h2></div></div>
           <div id="scenarioGrid" class="scenario-grid"></div>
         </section>
-        <section class="lab-section character-lab">
+        <section class="lab-section character-lab legacy-lab-section">
           <div class="section-title"><div><small>CHARACTER LAB</small><h2>Regulatory osobowości</h2></div></div>
           <div class="character-grid"><div id="profileControls" class="control-grid"></div><aside class="principles"><small>STAŁE WARTOŚCI</small><p>Uczciwość poznawcza · prywatność · brak manipulacji · prawo do ciszy · autonomia użytkownika.</p><div class="button-row"><button id="resetProfile" class="secondary-button">RESET</button><button id="loadProfile" class="secondary-button">WCZYTAJ</button><button id="saveProfile" class="primary-button">ZAPISZ</button></div></aside></div>
         </section>
@@ -129,8 +161,13 @@
   </main>
 
   <div id="simulationOverlay" class="simulation-overlay" aria-hidden="true"><div class="overlay-top"><div class="identity"><span class="vale-mark"></span><span><strong>VALE</strong><small>FULL MODEL</small></span></div><button id="exitSimulation" class="plain-button">WYJDŹ · ESC</button></div><div id="simulationStage" class="simulation-stage"></div><div class="sim-status"><i></i><span id="simStatus">OBSERVE</span></div></div>
-  <div id="faceOverlay" class="face-overlay" aria-hidden="true"><div class="display-profile"><span>DFR1262</span><b>2400 × 1080</b></div><div id="fullFace" class="full-face-host"></div><button id="exitFace" class="face-exit">WYJDŹ · ESC</button></div>
+  <div id="faceOverlay" class="face-overlay" aria-hidden="true"><div class="display-profile"><span>DFR1262</span><b>2400 × 1080</b></div><canvas id="faceOnlyCanvas" class="face-only-canvas"></canvas><button id="exitFace" class="face-exit">WYJDŹ · ESC</button></div>
   <div id="toast" class="toast"></div>
-  <script src="/app.js"></script>
+  <script>window.addEventListener("error",event=>document.body.dataset.moduleError=event.message);window.addEventListener("unhandledrejection",event=>document.body.dataset.moduleError=String(event.reason));</script>
+  <script src="/vendor/three/three.min.js?v=r128"></script>
+  <script src="/vendor/three/OrbitControls.js?v=r128"></script>
+  <script src="/vendor/three/STLLoader.js?v=r128"></script>
+  <script src="/digital-twin.js?v=0.9.2-1"></script>
+  <script src="/app.js?v=0.9.2-1"></script>
 </body>
 </html>

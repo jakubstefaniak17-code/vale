@@ -1,4 +1,4 @@
-# VALE 0.9 — Unified Presence
+# VALE 0.9.2 — Embodiment Calibration & Motion Lab
 
 VALE 0.9 jest jednym lokalnym produktem łączącym rozmowę, percepcję, osobowość,
 pamięć, inicjatywę i cyfrowe ciało przyszłego robota. Główny ekran składa się z dwóch
@@ -17,7 +17,39 @@ kalibracji i nie jest potrzebny do zwykłego uruchomienia produktu.
 Nie trzeba otwierać PowerShella. Jeżeli przeglądarka nie otworzy się automatycznie,
 wpisz powyższy adres w Chrome, Edge lub przeglądarce Codex.
 
-## Co jest nowe w 0.9
+## Co jest nowe w 0.9.2
+
+- jawny łańcuch ramek `WORLD → BASE → J1 → J2 → J3 → J4 → DISPLAY_MOUNT → DISPLAY_FACE`;
+- stały model głowy `VALE_HEAD_V01`; kamera widza 3D nie może zmieniać geometrii robota;
+- rozdzielone kąty logiczne, URDF i sprzętowe, w tym oficjalne `hand = π - J4`;
+- tryb EoAT wrist ma jawny zakres 1.08–5.20 rad; logiczne J4=0° odpowiada
+  sprzętowemu centrum π, a konfiguracja custom tool pozostaje wyłączona do CAD;
+- `HeadPoseSolver` przelicza cel uwagi 3D na ograniczoną pozę całego ramienia J1–J4;
+- `MECHANICAL_HOME` jest odrębny od pozycji `VALE_NEUTRAL`, która jest definiowana
+  jako pozycja i orientacja ekranu;
+- LAB ma syntetyczne cele 3D, wektor przodu ekranu, promień celu, błąd kątowy,
+  pauzę, krok, reset i prędkości 0.1×–1×;
+- tracking twarzy tworzy filtrowany `AttentionTarget` w ramie BASE, zamiast
+  bezpośrednio sterować pan/tilt albo kątem J4.
+
+Pełny raport kalibracji, źródła i nierozwiązane założenia są w
+`docs/EMBODIMENT_CALIBRATION_V092.md`.
+
+## Fundament 0.9.1
+
+- Stage jest prawdziwą sceną Three.js/WebGL opartą na oficjalnym URDF i meshach
+  Waveshare RoArm-M2-S, nie ilustracją CSS;
+- ekran DFR1262 jest fizycznym elementem łańcucha J1–J4, a twarz jego CanvasTexture;
+- LAB oferuje orbitę, widok inżynierski, wymiary, workspace, frustum, Joint Inspector
+  i Pose Editor;
+- pozycje są skalibrowane do prawdziwej geometrii, a synchronizowana trajektoria
+  quintic zasila ten sam kontrakt, który obsłuży przyszły `RoArmActuator`;
+- źródła, rewizje i wszystkie założenia prototypowe opisuje
+  `docs/ROARM_DIGITAL_TWIN.md`.
+
+Pozostałe warstwy rozmowy, percepcji i osobowości pochodzą z 0.9 bez redesignu.
+
+## Fundament 0.9
 
 - jeden `ExpressionPlan` koordynuje ciało, wzrok, brwi, powieki, mowę i fazę tury;
 - jeden silnik delta-time składa pozę semantyczną, gaze i ograniczone gesty;
@@ -71,7 +103,7 @@ rozmowy ani przeładowywać modelu w tle.
 
 ## Ważne ograniczenie sprzętowe
 
-VALE 0.9 jest zaawansowanym Digital Twin i runtime produktu, ale nie jest jeszcze
+VALE 0.9.2 jest zaawansowanym Digital Twin i runtime kalibracyjnym, ale nie jest jeszcze
 gotowym sterownikiem fizycznego RoArm-M2-S z ekranem. Geometria została urealniona,
 jednak mocowanie ekranu, masa, bezwładność, zasilanie, kolizje, końcowe limity i
 kalibracja prawdziwych osi wymagają CAD oraz testów stanowiskowych. Samo podłączenie

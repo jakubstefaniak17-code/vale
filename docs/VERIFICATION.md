@@ -68,3 +68,18 @@ Nie wykonano jeszcze po aktualizacji 0.1.2:
 - testu odłączenia USB podczas ruchu.
 
 Wynik potwierdza poprawność warstwy programowej i symulacyjnej. Skuteczność nowego detektora przy realnym obrocie głowy musi zostać potwierdzona przez użytkownika po instalacji aktualizacji.
+
+## Weryfikacja v0.9.2 — 2026-08-12
+
+- `pytest`: 249/249 testów zakończonych powodzeniem;
+- `ruff check .`: bez błędów;
+- `mypy src/vale`: bez błędów w 140 plikach źródłowych;
+- walidacja składni obu modułów JavaScript: poprawna;
+- lokalny runtime zwrócił kontrakt wersji `0.9.2`;
+- test przeglądarkowy potwierdził działanie celu syntetycznego LEFT 30,
+  `PAUSE`, `STEP`, osobnych kątów LOGICAL/URDF/HARDWARE i brak błędu modułu;
+- backend i render Three.js zgodnie raportowały błąd kierunku ekranu rzędu 1–2°;
+- po obrocie kamery ORBIT wektor `DISPLAY_FACE forward` pozostał identyczny.
+
+Weryfikacja nie obejmuje ruchu fizycznego. Transform adaptera `VALE_HEAD_V01`, masa,
+środek ciężkości, kolizje i limity obciążeniowe wymagają pomiaru CAD i stanowiska.

@@ -21,6 +21,7 @@ Thumbs.db
 
 # Local hardware selection
 .vale-camera-index
+data/compute_mode.txt
 
 # Motion Lab records geometry only; session files stay local.
 data/sessions/*.csv

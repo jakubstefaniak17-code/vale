@@ -270,7 +270,7 @@ class WorldState:
 
 @dataclass(frozen=True, slots=True)
 class RuntimeSnapshot:
-    version: str = "0.9.0"
+    version: str = "0.9.2"
     sequence: int = 0
     world: WorldState = field(default_factory=WorldState)
     internal: InternalState = field(default_factory=InternalState)

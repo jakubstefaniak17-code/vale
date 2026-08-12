@@ -29,12 +29,7 @@ def _simulate(rate_hz: int, seconds: float = 2.5) -> MotionEngine:
 def test_roarm_geometry_is_sourced_and_hierarchical() -> None:
     geometry = ArmGeometry()
     assert "waveshareteam/roarm_ws" in geometry.source
-    assert [joint.name for joint in geometry.joints] == [
-        "J1_BASE",
-        "J2_SHOULDER",
-        "J3_ELBOW",
-        "J4_END",
-    ]
+    assert [joint.name for joint in geometry.joints] == ["J1", "J2", "J3", "J4"]
     assert geometry.base_height_mm == pytest.approx(123.059270461044)
     assert geometry.upper_arm_length_mm == pytest.approx(238.708, abs=0.01)
     assert geometry.forearm_length_mm == pytest.approx(216.011, abs=0.01)
@@ -121,7 +116,7 @@ def test_initiative_respects_privacy_cost_cooldown_and_budget() -> None:
 
 def test_snapshot_exposes_unified_product_contract() -> None:
     snapshot = RuntimeSnapshot().to_dict()
-    assert snapshot["version"] == "0.9.0"
+    assert snapshot["version"] == "0.9.2"
     assert snapshot["compute_mode"] == ComputeMode.HYBRID.value
     assert snapshot["geometry"]["display"]["width_px"] == 2400
     assert snapshot["expression"]["turn_phase"] == "OPEN"
@@ -138,22 +133,21 @@ def test_control_room_has_unified_motion_face_and_product_lab() -> None:
     static = Path(__file__).parents[1] / "src" / "vale" / "control_room" / "static"
     html = (static / "index.html").read_text(encoding="utf-8")
     javascript = (static / "app.js").read_text(encoding="utf-8")
+    renderer = (static / "digital-twin.js").read_text(encoding="utf-8")
     css = (static / "styles.css").read_text(encoding="utf-8")
-    assert "UNIFIED PRESENCE · 0.9" in html
+    assert "EMBODIMENT LAB · 0.9.2" in html
     assert "DFR1262" in html
     assert "MOTION TEST" in html
     assert "VALE_INITIATES" in javascript
     assert "class UnifiedMotionEngine" in javascript
     assert "breathing" not in javascript
-    assert "vale-brow" in html or "vale-brow" in javascript
-    assert "aspect-ratio:2400/1080" in css
+    assert "brow_inner_up" in renderer
+    assert "aspect-ratio:2400/1080" in css or "aspect-ratio: 2400 / 1080" in css
 
 
 def test_windows_launcher_and_camera_disconnect_are_product_clean() -> None:
     root = Path(__file__).parents[1]
     launcher = (root / "scripts" / "run_vale.bat").read_text(encoding="utf-8")
-    server = (root / "src" / "vale" / "control_room" / "server.py").read_text(
-        encoding="utf-8"
-    )
-    assert "title VALE 0.9 - Unified Presence" in launcher
+    server = (root / "src" / "vale" / "control_room" / "server.py").read_text(encoding="utf-8")
+    assert "title VALE 0.9.1 - Hardware-Grounded Digital Twin" in launcher
     assert "ConnectionAbortedError" in server
