@@ -116,7 +116,7 @@ def test_initiative_respects_privacy_cost_cooldown_and_budget() -> None:
 
 def test_snapshot_exposes_unified_product_contract() -> None:
     snapshot = RuntimeSnapshot().to_dict()
-    assert snapshot["version"] == "0.9.1"
+    assert snapshot["version"] == "0.9.2"
     assert snapshot["compute_mode"] == ComputeMode.HYBRID.value
     assert snapshot["geometry"]["display"]["width_px"] == 2400
     assert snapshot["expression"]["turn_phase"] == "OPEN"
@@ -135,7 +135,7 @@ def test_control_room_has_unified_motion_face_and_product_lab() -> None:
     javascript = (static / "app.js").read_text(encoding="utf-8")
     renderer = (static / "digital-twin.js").read_text(encoding="utf-8")
     css = (static / "styles.css").read_text(encoding="utf-8")
-    assert "DIGITAL TWIN · 0.9.1" in html
+    assert "EMBODIMENT LAB · 0.9.2" in html
     assert "DFR1262" in html
     assert "MOTION TEST" in html
     assert "VALE_INITIATES" in javascript

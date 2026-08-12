@@ -172,7 +172,9 @@ def test_roarm_driver_wraps_official_json_joint_command() -> None:
     actuator.send_joint_target(TargetPose(10, -20, 100, 45))
     payload = json.loads(fake.writes[-1])
     assert payload["T"] == 102
-    assert payload["base"] == pytest.approx(math.radians(10))
+    assert payload["base"] == pytest.approx(math.radians(-10))
+    assert payload["shoulder"] == pytest.approx(math.radians(20))
+    assert payload["hand"] == pytest.approx(math.pi - math.radians(45))
     actuator.emergency_stop()
     assert json.loads(fake.writes[-1])["T"] == 123
     assert actuator.health()["estop_latched"] is True

@@ -1,5 +1,5 @@
 {
-  "schema": "vale.robot-description.v1",
+  "schema": "vale.robot-description.v2",
   "name": "VALE / Waveshare RoArm-M2-S wrist",
   "source": "https://github.com/waveshareteam/roarm_ws_em0/tree/ros2-humble/src/roarm_main/roarm_description",
   "source_revision": "f06b2ed6c1ddc5b7690975fdbba84aab626a2229",
@@ -204,11 +204,27 @@
       "source": "https://www.dfrobot.com/product-3113.html",
       "geometry_source": "panel: manufacturer; housing and mass: VALE prototype estimate"
     },
-    "display_mount_offset_m": [
-      0.042,
-      0.0,
-      0.0
-    ],
+    "head": {
+      "model": "VALE_HEAD_V01",
+      "j4_to_mount_offset_m": [0.042, 0.0, 0.0],
+      "j4_to_mount_rotation": [
+        [0.544635954402, 0.838672568511, 0.0],
+        [-0.000003080616, 0.000002000560, 0.999999999993],
+        [0.838672568505, -0.544635954399, 0.000003673205]
+      ],
+      "mount_to_face_offset_m": [0.0, 0.0, 0.0625],
+      "display_forward_axis": [0.0, 0.0, 1.0],
+      "source": "VALE_HEAD_V01 fixed provisional CAD datum",
+      "validation": "simulation-calibrated; pending measured CAD and physical load test"
+    },
+    "wrist_eoat": {
+      "mode": 1,
+      "mode_command": {"T": 1, "mode": 1},
+      "hardware_range_rad": [1.08, 5.20],
+      "logical_range_deg": [-117.938053468, 118.120558126],
+      "custom_tool_geometry": {"T": 2, "pos": "TBD", "ea": "TBD", "eb": "TBD"},
+      "source": "https://www.waveshare.com/wiki/RoArm-M2-S_EoAT_Setting"
+    },
     "base_station_m": [
       0.24,
       0.205,
@@ -226,6 +242,7 @@
     "arm_meshes": "official roarm_description MIT package",
     "display_panel": "manufacturer dimensions",
     "display_mount": "VALE prototype",
+    "display_frames": "fixed VALE_HEAD_V01 datum; independent of viewer camera",
     "base_station": "VALE prototype",
     "camera_mount": "VALE prototype",
     "dynamic_limits": "VALE conservative estimate pending physical validation"

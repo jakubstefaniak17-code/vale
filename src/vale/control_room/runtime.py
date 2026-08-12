@@ -5,7 +5,7 @@ import json
 import os
 import time
 from collections import deque
-from dataclasses import replace
+from dataclasses import asdict, replace
 from pathlib import Path
 from threading import Event, RLock, Thread
 
@@ -49,6 +49,19 @@ from vale.conversation.providers import LanguageModelProvider, UnavailableLangua
 from vale.conversation.runtime import ConversationRuntime
 from vale.embodiment.expression import ExpressionPlanner
 from vale.embodiment.geometry import ArmGeometry
+from vale.embodiment.joint_mapping import (
+    DEFAULT_JOINT_MAPPING,
+    JointAngleDomain,
+    JointAngles,
+)
+from vale.embodiment.kinematics import (
+    AttentionTarget,
+    CameraAttentionProjector,
+    HeadKinematics,
+    HeadPoseSolver,
+    SolverWeights,
+)
+from vale.embodiment.motion import TargetPose
 from vale.memory.models import MemoryRecord, ObjectLastSeen
 from vale.memory.presence_store import PresenceMemoryStore
 from vale.memory.store import ConversationMemoryStore
@@ -73,6 +86,16 @@ SCENARIOS = frozenset(
         "VALE_INITIATES",
     }
 )
+
+
+def _pose_dict(pose: TargetPose) -> dict[str, float]:
+    return dict(zip(("j1", "j2", "j3", "j4"), pose.values(), strict=True))
+
+
+def _number(value: object, default: float) -> float:
+    if isinstance(value, (int, float, str)):
+        return float(value)
+    return default
 
 
 class PresenceContextAssembler(ContextAssembler):
@@ -152,6 +175,9 @@ class ControlRoomRuntime:
         self._pose_stable = True
         self._relationship = RelationshipState()
         self._geometry = ArmGeometry()
+        self._head_kinematics = HeadKinematics(self._geometry)
+        self._head_solver = HeadPoseSolver(self._head_kinematics)
+        self._camera_projector = CameraAttentionProjector(self._geometry)
         self._expression_planner = ExpressionPlanner()
         self._initiative = InitiativeController()
         self._last_interaction_at = time.monotonic()
@@ -216,7 +242,7 @@ class ControlRoomRuntime:
         self.conversation.start(load_model=True)
         self._thread = Thread(target=self._run, name="vale-v090-runtime", daemon=True)
         self._thread.start()
-        self.events.publish("runtime.started", {"version": "0.9.1"})
+        self.events.publish("runtime.started", {"version": "0.9.2"})
 
     def close(self) -> None:
         self._stop.set()
@@ -255,6 +281,86 @@ class ControlRoomRuntime:
             self._dropped_frames = max(0, min(1_000_000, int(dropped_frames)))
             self._pose_error_deg = max(0.0, min(360.0, float(pose_error_deg)))
             self._pose_stable = bool(pose_stable)
+
+    def solve_head_target(self, values: dict[str, object]) -> dict[str, object]:
+        """Solve a synthetic or camera-derived BASE-frame attention target."""
+
+        current_value = values.get("current", {})
+        current_dict = current_value if isinstance(current_value, dict) else {}
+        current = TargetPose(
+            float(current_dict.get("j1", 0.0)),
+            float(current_dict.get("j2", -8.0)),
+            float(current_dict.get("j3", 25.0)),
+            float(current_dict.get("j4", 30.0)),
+        )
+        solver = self._head_solver
+        weights_value = values.get("weights", {})
+        if isinstance(weights_value, dict):
+            gaze = max(10.0, min(60.0, _number(weights_value.get("gaze"), 35.0)))
+            movement = max(0.0, min(0.3, _number(weights_value.get("movement"), 0.08)))
+            solver = HeadPoseSolver(
+                self._head_kinematics,
+                replace(SolverWeights(), gaze=gaze, movement=movement),
+            )
+        mode = str(values.get("mode", "preset")).lower()
+        if mode == "camera":
+            target = self._camera_projector.project(
+                _number(values.get("x"), 0.0),
+                _number(values.get("y"), 0.0),
+                depth_m=_number(values.get("depth_m"), 0.85),
+                confidence=_number(values.get("confidence"), 1.0),
+            )
+        elif mode == "point":
+            target = AttentionTarget(
+                (
+                    _number(values.get("x"), 0.215617187),
+                    _number(values.get("y"), -0.95),
+                    _number(values.get("z"), 0.568180191),
+                ),
+                source="SYNTHETIC",
+                label=str(values.get("label", "CUSTOM")),
+            )
+        elif mode == "neutral":
+            solution = solver.solve_neutral(current)
+            return self._motion_solution_payload(solution)
+        elif mode == "home":
+            pose = solver.mechanical_home
+            target = AttentionTarget.preset("CENTER")
+            head = self._head_kinematics.forward(pose)
+            logical = JointAngles.from_degrees(JointAngleDomain.LOGICAL, pose)
+            urdf = DEFAULT_JOINT_MAPPING.logical_to_urdf(logical)
+            hardware = DEFAULT_JOINT_MAPPING.urdf_to_hardware(urdf)
+            return {
+                "mode": "MECHANICAL_HOME",
+                "logical_angles_deg": _pose_dict(pose),
+                "urdf_angles_deg": _pose_dict(urdf.degrees()),
+                "hardware_angles_deg": _pose_dict(hardware.degrees()),
+                "head_pose": asdict(head),
+                "target": asdict(target),
+                "why": "Official mechanical/URDF home; distinct from VALE neutral head pose.",
+                "converged": True,
+            }
+        else:
+            target = AttentionTarget.preset(str(values.get("preset", "CENTER")))
+        solution = solver.solve(target, current=current)
+        return self._motion_solution_payload(solution)
+
+    @staticmethod
+    def _motion_solution_payload(solution: object) -> dict[str, object]:
+        from vale.embodiment.kinematics import HeadPoseSolution
+
+        if not isinstance(solution, HeadPoseSolution):
+            raise TypeError("Expected HeadPoseSolution")
+        logical = JointAngles.from_degrees(
+            JointAngleDomain.LOGICAL, solution.logical_angles_deg
+        )
+        urdf = DEFAULT_JOINT_MAPPING.logical_to_urdf(logical)
+        hardware = DEFAULT_JOINT_MAPPING.urdf_to_hardware(urdf)
+        payload = solution.to_dict()
+        payload["mode"] = "HEAD_POSE_SOLVER"
+        payload["urdf_angles_deg"] = _pose_dict(urdf.degrees())
+        payload["hardware_angles_deg"] = _pose_dict(hardware.degrees())
+        return payload
 
     def submit_text(self, text: str) -> bool:
         cleaned = text.strip()

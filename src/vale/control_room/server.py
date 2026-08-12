@@ -99,6 +99,9 @@ class ControlRoomHandler(BaseHTTPRequestHandler):
                 )
                 self._json({"accepted": True})
                 return
+            if path == "/api/motion/solve":
+                self._json(self.server.runtime.solve_head_target(body))
+                return
             if path == "/api/compute-mode":
                 selected = self.server.runtime.set_compute_mode(str(body.get("mode", "")))
                 self._json({"mode": selected.value})
