@@ -1,5 +1,9 @@
 # VALE Control Room 2.0
 
+> Dokument historyczny dla 0.8.1. Aktualny produkt 0.9 opisują
+> `docs/CONTROL_ROOM.md` i `docs/PRODUCT_INTEGRATION_V090.md`. Frame-dependent
+> interpolacja oraz per-joint mikroruch opisane niżej zostały usunięte.
+
 Control Room 2.0 jest domyślnym interfejsem VALE 0.8.1. Główny ekran łączy scenę
 Digital Twin z rozmową, ale nie eksponuje ściany telemetrii. Szczegóły pozostają w
 drawerze `STATE & TRACE` oraz w zakładce `SYSTEM`.

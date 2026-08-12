@@ -25,7 +25,7 @@ from vale.personality.presence import CORE_VALUES, PresenceProfile
 
 def test_runtime_snapshot_is_fully_serializable() -> None:
     encoded = json.dumps(RuntimeSnapshot().to_dict())
-    assert '"version": "0.8.1"' in encoded
+    assert '"version": "0.9.0"' in encoded
     assert '"intent": "OBSERVE"' in encoded
     assert '"ui_renders_per_second": 0.0' in encoded
 
@@ -160,7 +160,7 @@ def test_control_room_http_and_event_stream() -> None:
         connection.request("GET", "/api/state")
         response = connection.getresponse()
         assert response.status == 200
-        assert json.loads(response.read())["version"] == "0.8.1"
+        assert json.loads(response.read())["version"] == "0.9.0"
 
         connection.request(
             "POST",

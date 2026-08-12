@@ -1,5 +1,13 @@
 # Model ruchu VALE V0
 
+## Rozszerzenie produktu 0.9
+
+Cyfrowe ciało J1–J4 używa `TargetPose`, `MotionLayer`, `MotionTrajectory`,
+`MotionStyleProfile` i `MotionState`. Integrator pracuje na delta-time ze stałym
+krokiem wewnętrznym 240 Hz oraz limitami velocity, acceleration i jerk. Stillness jest
+stanem `settled`; nie ma ciągłych sinusoid dodawanych do przegubów. Starszy planner
+pan/tilt opisany niżej nadal pozostaje jedyną bezpieczną ścieżką istniejącego hardware.
+
 Obraz używa `[-1, 1]`: `(0, 0)` to środek, dodatnie X jest po prawej, dodatnie Y
 na dole. PAN/TILT są stopniami w konfigurowalnych zakresach; nie zakładamy 0–180°.
 

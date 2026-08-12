@@ -1,5 +1,34 @@
 # Dziennik decyzji
 
+## ADR-026: jeden ExpressionPlan jest kontraktem obecności
+
+Body, ekran, gaze, brwi, powieki, mowa i faza tury nie są już niezależnymi efektami.
+PresenceEngine wybiera semantykę, a `ExpressionPlanner` tworzy jeden plan wykonywany
+przez twarz, ruch i rozmowę.
+
+## ADR-027: ruch zależy od czasu, nie od FPS
+
+Silnik używa delta-time i wewnętrznego kroku 240 Hz. Velocity, acceleration i jerk są
+ograniczone per styl. Usunięto osobne sinusoidy z J1–J4; stillness jest stanem, nie
+brakiem renderowania.
+
+## ADR-028: oficjalny URDF jest źródłem geometrii
+
+Wymiary i początki osi RoArm-M2-S pochodzą z repozytorium Waveshare `roarm_ws`.
+Mocowanie DFR1262 i offset kamery pozostają jawną aproksymacją do czasu finalnego CAD.
+
+## ADR-029: inicjatywa jest ograniczonym prawem, nie automatycznym engagement
+
+Inicjatywa wymaga dodatniego marginesu wartości nad kosztem przerwania. Privacy,
+quiet i suppression są twardymi bramkami; cooldown i budżet sesji zapobiegają
+natarczywości. `NO_RESPONSE` pozostaje pełnoprawną decyzją.
+
+## ADR-030: Control Room ma dwa poziomy produktu
+
+LIVE pokazuje model i rozmowę. LAB skupia scenariusze, motion test i charakter.
+SYSTEM przechowuje providery i telemetrię. Minimalny rozmiar informacji operacyjnej
+to 11 px; tożsamością jest czerwony odwrócony trójkąt VALE.
+
 ## ADR-021: Control Room jest klientem stanu, nie właścicielem robota
 
 GUI otrzymuje serializowalny RuntimeSnapshot przez lokalne API/SSE. EventBus ma

@@ -1,4 +1,19 @@
-# VALE 0.6 — bezpieczne uruchomienie sprzętu
+# VALE 0.9 — model sprzętu i bezpieczne uruchomienie
+
+## RoArm-M2-S i ekran VALE
+
+Digital Twin używa wymiarów z oficjalnego URDF Waveshare `roarm_ws`:
+
+- wysokość początku osi: 123,059 mm;
+- wektor ramienia: 236,815 × 30,002 × 0 mm (długość 238,708 mm);
+- wektor przedramienia: 2,906 × −215,990 × −0,667 mm (długość 216,011 mm);
+- hierarchia osi: J1 base → J2 shoulder → J3 elbow → J4 end;
+- ekran docelowy: DFRobot DFR1262, 6,67 cala, 2400 × 1080.
+
+Obrys uchwytu ekranu, jego masa, środek ciężkości i offset kamery są obecnie
+aproksymacją. Nie wolno traktować Digital Twin jako gotowego CAD lub gwarancji braku
+kolizji. Przed fizycznym montażem wymagane są finalny CAD, pomiar obciążenia, limity
+każdej osi i pełna procedura acceptance.
 
 ## Minimalne stanowisko
 

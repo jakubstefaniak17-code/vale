@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.9.0 — Product Integration / Natural Presence / Unified VALE
+
+- zunifikowano semantyczną decyzję, ciało, ekran, gaze i mowę przez `ExpressionPlan`;
+- dodano `ArmGeometry` oparty na oficjalnym URDF Waveshare RoArm-M2-S;
+- dodano profil DFRobot DFR1262 2400 × 1080 i jawne założenia mocowania;
+- zastąpiono frame-dependent interpolation silnikiem fixed-step delta-time;
+- dodano limity velocity, acceleration i jerk, style ruchu i prawdziwy settled state;
+- usunięto ciągłe sinusoidy z przegubów, dodano stopniowane idle;
+- rozszerzono twarz o brwi, asymetrię, powieki i fazy turn-taking;
+- dodano bezpieczny barge-in oraz InitiativeController z cooldownem i budżetem;
+- przebudowano Control Room na LIVE, LAB i SYSTEM z tożsamością VALE;
+- dodano Motion Test, Character Replay, LOCAL/HYBRID/QUALITY i metryki stabilności;
+- dodano testy zgodności ruchu przy 30/60/144 FPS i kontrakty produktu.
+
 ## 0.8.1 — Control Room 2.0 / First Robot Simulation
 
 - przebudowano LIVE w produktową scenę VALE z osobnym panelem rozmowy;

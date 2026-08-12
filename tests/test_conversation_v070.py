@@ -83,6 +83,27 @@ class _BlockingProvider:
         return LanguageModelMetrics(model="blocking-test", device="test")
 
 
+class _BargeInProvider(_BlockingProvider):
+    def __init__(self) -> None:
+        super().__init__()
+        self.calls = 0
+
+    def generate_structured(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        schema: dict[str, Any],
+        on_token: Any = None,
+    ) -> dict[str, Any]:
+        del system_prompt, user_prompt, schema, on_token
+        self.calls += 1
+        if self.calls == 1:
+            self.started.set()
+            self.cancelled.wait(2.0)
+            raise RuntimeError("cancelled first turn")
+        return _response(speech_text="Rozumiem.")
+
+
 class _MockSTT:
     def load(self) -> ProviderHealth:
         return self.health()
@@ -654,4 +675,29 @@ def test_stop_during_generation_keeps_interrupted_state(tmp_path: Path) -> None:
     time.sleep(0.05)
     assert runtime.snapshot().state is ConversationState.INTERRUPTED
     assert runtime.snapshot().response is None
+    runtime.close()
+
+
+def test_barge_in_cannot_publish_fallback_from_cancelled_turn(tmp_path: Path) -> None:
+    store = ConversationMemoryStore(tmp_path / "barge-in.sqlite3")
+    provider = _BargeInProvider()
+    runtime = ConversationRuntime(
+        ConversationOrchestrator(provider, store),
+        NonverbalBehaviorPlanner(),
+        TextOnlySpeechSynthesisProvider(),
+    )
+    runtime.update_world(_packet())
+    runtime.start()
+    assert runtime.submit_text("Pierwsza długa odpowiedź")
+    assert provider.started.wait(1.0)
+    assert runtime.submit_text("Przerwij i odpowiedz krótko")
+    deadline = time.monotonic() + 2.0
+    while (
+        runtime.snapshot().response is None
+        or runtime.snapshot().response.speech_text != "Rozumiem."
+    ) and time.monotonic() < deadline:
+        time.sleep(0.01)
+    assert runtime.snapshot().response is not None
+    assert runtime.snapshot().response.speech_text == "Rozumiem."
+    assert "Model rozmowy" not in runtime.snapshot().response.speech_text
     runtime.close()

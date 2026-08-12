@@ -4,6 +4,9 @@ from dataclasses import asdict, dataclass, field
 from enum import StrEnum
 from typing import Any
 
+from vale.embodiment.expression import ExpressionPlan
+from vale.embodiment.geometry import ArmGeometry
+
 
 class SocialIntent(StrEnum):
     OBSERVE = "OBSERVE"
@@ -69,6 +72,12 @@ class ProviderLocation(StrEnum):
     CLOUD = "CLOUD"
     DEGRADED = "DEGRADED"
     DISABLED = "DISABLED"
+
+
+class ComputeMode(StrEnum):
+    LOCAL = "LOCAL"
+    HYBRID = "HYBRID"
+    QUALITY = "QUALITY"
 
 
 @dataclass(frozen=True, slots=True)
@@ -236,6 +245,10 @@ class PerformanceTelemetry:
     ui_fps: float = 0.0
     ui_render_ms: float = 0.0
     ui_renders_per_second: float = 0.0
+    frame_time_variance_ms2: float = 0.0
+    dropped_frames: int = 0
+    pose_error_deg: float = 0.0
+    pose_stable: bool = True
 
 
 @dataclass(frozen=True, slots=True)
@@ -257,19 +270,22 @@ class WorldState:
 
 @dataclass(frozen=True, slots=True)
 class RuntimeSnapshot:
-    version: str = "0.8.1"
+    version: str = "0.9.0"
     sequence: int = 0
     world: WorldState = field(default_factory=WorldState)
     internal: InternalState = field(default_factory=InternalState)
     memory: MemoryContext = field(default_factory=MemoryContext)
     behavior: BehaviorPlan = field(default_factory=BehaviorPlan)
     embodiment: EmbodimentState = field(default_factory=EmbodimentState)
+    expression: ExpressionPlan = field(default_factory=ExpressionPlan)
+    geometry: ArmGeometry = field(default_factory=ArmGeometry)
     trace: DecisionTrace = field(default_factory=DecisionTrace)
     latency: StageLatency = field(default_factory=StageLatency)
     providers: ProviderState = field(default_factory=ProviderState)
     performance: PerformanceTelemetry = field(default_factory=PerformanceTelemetry)
     conversation: tuple[ConversationMessage, ...] = ()
     streaming_text: str = ""
+    compute_mode: ComputeMode = ComputeMode.HYBRID
 
     def to_dict(self) -> dict[str, Any]:
         value = _json_value(asdict(self))

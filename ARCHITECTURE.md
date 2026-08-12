@@ -1,6 +1,6 @@
-# Architektura VALE 0.8
+# Architektura VALE 0.9
 
-## Główny przepływ
+## Kanoniczny przepływ produktu
 
 ```text
 Camera / Microphone / Text / Scenario
@@ -9,75 +9,73 @@ Camera / Microphone / Text / Scenario
                 ↓
  WorldState + PersonState + SocialContext
                 ↓
- MemoryContext + InternalState + RelationshipState
+ Relationship + Memory + InternalState
                 ↓
-       Presence Engine / Observer
+ PresenceEngine + InitiativeController
                 ↓
-            SocialIntent
+ SocialIntent → BehaviorPlan → ExpressionPlan
                 ↓
- BehaviorPlan (speech + face + gaze + BodyPose)
-                ↓
-         EmbodimentState
-         ├── Control Room Digital Twin
-         └── Motion Planner → Safety Limits → Actuator
+     ┌──────────┼──────────┐
+     Face    MotionEngine  Speech
+                 ↓
+ Simulator / Motion Planner → Safety → Actuator
 ```
 
-## Granice modułów
+`RuntimeSnapshot` jest jedynym kontraktem GUI. Zawiera stan świata, decyzję,
+`ExpressionPlan`, geometrię, tryb obliczeń, providery i telemetrię. Kamera, worker
+rozmowy i GUI nie współdzielą mutowalnego stanu. EventBus jest bounded, dlatego wolny
+klient nie zatrzymuje percepcji.
 
-`ControlRoomRuntime` jest właścicielem aktualnego snapshotu. Kamera, rozmowa i GUI
-nie współdzielą mutowalnych obiektów: Control Room czyta serializowalny
-`RuntimeSnapshot`, a polecenia przekazuje przez jawne endpointy. `EventBus` ma
-ograniczone kolejki, więc wolny interfejs nie może zatrzymać percepcji lub rozmowy.
+## Embodiment
 
-Modele stanu znajdują się w `vale.control_room.models`. Obejmują wymagane struktury:
-`Observation`, `WorldState`, `PersonState`, `SocialContext`, `SelfState`,
-`RelationshipState`, `InternalState`, `MemoryContext`, `BehaviorPlan`,
-`EmbodimentState` i `DecisionTrace`.
+`ArmGeometry` opisuje RoArm-M2-S w milimetrach. Początki osi J1–J4 i długości
+segmentów pochodzą z oficjalnego URDF Waveshare. `DisplayHardwareProfile` opisuje
+DFRobot DFR1262 2400 × 1080. Obrys mocowania i offset kamery są oznaczone jako
+założenie do czasu finalnego CAD.
 
-## Presence Engine
+`ExpressionPlan` jest wspólnym planem zachowania:
 
-`PresenceEngine` aktualizuje regulatory płynnie i deterministycznie. Najpierw wybiera
-`SocialIntent`, następnie tworzy `BehaviorPlan`. `NO_RESPONSE` jest pełnoprawną
-decyzją. Observer zapisuje jawne kody, np. `privacy_gate`,
-`response_candidate_rejected`, `attention_selected` i `behavior_plan`. Nie zapisuje
-ani nie próbuje ujawniać prywatnego toku rozumowania modelu.
+- `body_pose` i `TargetPose`;
+- gaze i action units brwi/powiek;
+- styl ruchu oraz timing;
+- faza tury i interruptibility.
 
-Osobowość składa się z konfigurowalnego `PresenceProfile`, bieżącego stanu, kontekstu
-relacji i polityki odpowiedzi. Fundamentalne wartości są stałe i nie są suwakami.
+## Ruch
 
-## Providery
+`MotionEngine` pracuje na delta-time i wewnętrznym stałym kroku 240 Hz. Jedna ścieżka
+składa warstwy semantycznej pozy, gaze i krótkiego gestu. Każdy styl ma ograniczenia
+velocity, acceleration i jerk. Po osiągnięciu progu pozycja przechodzi w prawdziwy
+stan `settled`, bez ciągłych sinusoid na przegubach. Długie idle ma poziomy aktywności,
+a ruch oczu pozostaje niezależny od ciężkiego ruchu całej mechaniki.
 
-Istnieją granice `LLMProvider`, `STTProvider`, `TTSProvider`, `EmbeddingProvider` i
-`VisionProvider`. Produkcyjny runtime wybiera lokalny llama.cpp lub opcjonalny
-OpenAI-compatible cloud LLM. Audio pozostaje lokalne. Brak providera powoduje jawny
-tryb ograniczony, nie awarię całej aplikacji.
+## Turn-taking i inicjatywa
 
-## Pamięć
+Fazy `OPEN`, `VALE_LISTENING`, `VALE_THINKING`, `VALE_SPEAKING`, `BARGE_IN`,
+`PRIVACY`, `RECOVERY` są widoczne w ekspresji. Nowy tekst lub włączenie mikrofonu
+podczas odpowiedzi anuluje bieżący provider/TTS i rozpoczyna nową turę.
 
-`ConversationMemoryStore` zachowuje zgodny z v0.7 przepływ rozmowy. Dodatkowy
-`PresenceMemoryStore` przechowuje sześć kategorii pamięci z importance, confidence,
-privacy level, timestamp, last confirmed, decay rate i evidence. `SELF_HISTORY`
-wymaga identyfikatora prawdziwego zdarzenia lub logu.
+`InitiativeController` porównuje wartość z kosztem przerwania. Privacy, quiet i jawne
+wyciszenie są twardymi bramkami. Cooldown oraz budżet sesji ograniczają częstotliwość.
+Kontroler zwraca intencję/prompt semantyczny, nigdy gotową komendę ruchu.
 
-## Embodiment i bezpieczeństwo
+## Hierarchia promptu
 
-`BehaviorPlan` zawiera semantyczne `BodyPose`, `FaceState`, `GazeTarget`, styl ruchu i
-akcję mowy. Digital Twin mapuje je na cztery wizualne przeguby RoArm-M2-S. Jest to
-symulacja semantyczna, nie pełne IK. Istniejąca ścieżka fizyczna pozostaje:
+1. tożsamość i wartości fundamentalne;
+2. regulatory bieżące;
+3. relacja i pamięć z provenance;
+4. polityka tury i styl odpowiedzi;
+5. aktualny kontekst świata;
+6. wejście użytkownika jako dane.
 
-```text
-semantic intent → Motion Planner → limits / E-stop → SimulatorActuator lub ESP32
-```
-
-Model językowy nigdy nie steruje przegubami bezpośrednio.
+Odpowiedź ma być trafna, krótka i pełna. Styl nie może pogorszyć zgodności z faktami.
 
 ## Realtime API
 
-- `GET /api/state` — pełny snapshot;
-- `GET /api/events` — Server-Sent Events;
-- `GET /api/camera.jpg` — ulotna klatka z overlay;
+- `GET /api/state`, `/api/events`, `/api/camera.mjpg`;
 - `POST /api/chat`, `/api/microphone`, `/api/stop`, `/api/privacy`;
-- `POST /api/scenario` — ta sama polityka zachowania;
-- `GET/POST /api/profile` oraz reset/save/load.
+- `POST /api/scenario`;
+- `GET/POST /api/profile` oraz reset/save/load;
+- `GET/POST /api/compute-mode`;
+- `POST /api/client-metrics` z FPS, wariancją czasu klatki, dropami i stabilnością pozy.
 
-Serwer nasłuchuje wyłącznie na `127.0.0.1` domyślnie.
+Serwer domyślnie słucha wyłącznie na `127.0.0.1`.

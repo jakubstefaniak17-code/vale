@@ -1,4 +1,14 @@
-# VALE Control Room 0.8
+# VALE Control Room 0.9
+
+Wersja 0.9 ma trzy poziomy: `LIVE` (Stage + Conversation), `LAB` (Motion Test,
+Scenarios, Character i Replay) oraz `SYSTEM` (compute modes, providery i metryki).
+Operational typography nie schodzi poniżej 11 px, a czerwony odwrócony trójkąt jest
+znakiem produktu. Jeden `RuntimeSnapshot` zasila wszystkie widoki.
+
+Kamera jest odświeżana niezależnymi ulotnymi klatkami JPEG, a stan kognitywny przez
+SSE. UI raportuje FPS, wariancję czasu klatki, dropy, błąd pozy i `settled`.
+
+Poniższy opis 0.8 pozostaje jako historia projektu.
 
 Control Room jest główną aplikacją roboczą VALE. Uruchamia się razem z runtime i
 otrzymuje aktualizacje przez lokalny event stream bez ręcznego odświeżania.

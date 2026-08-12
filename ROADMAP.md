@@ -1,5 +1,22 @@
 # Roadmap VALE
 
+## Zrealizowane programowo — 0.9.0
+
+- [x] jeden produktowy runtime i `RuntimeSnapshot`;
+- [x] oficjalna geometria RoArm-M2-S i hierarchia J1–J4;
+- [x] profil ekranu DFR1262 2400 × 1080;
+- [x] delta-time MotionEngine z limitami velocity/acceleration/jerk;
+- [x] wspólny ExpressionPlan, brwi i fazy turn-taking;
+- [x] bezpieczny barge-in oraz ograniczona inicjatywa;
+- [x] poziomy idle bez ciągłego ruchu przegubów;
+- [x] Motion Test, Character Replay i compute modes;
+- [x] Control Room LIVE/LAB/SYSTEM i metryki płynności;
+- [x] automatyczna akceptacja 30/60/144 FPS.
+
+Następny etap sprzętowy: finalny CAD mocowania, masa/bezwładność, collision envelope,
+sterownik czterech osi RoArm, kalibracja i fizyczny acceptance. Następny etap jakości:
+10-turowy test głosowy, test barge-in na mikrofonie oraz dłuższa sesja inicjatywy.
+
 ## Zrealizowane programowo — 0.8.1
 
 - [x] produktowy układ LIVE: VALE Stage 65% i Conversation 35%;

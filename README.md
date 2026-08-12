@@ -1,64 +1,90 @@
-# VALE 0.8.1 — Control Room 2.0 / Cognitive Digital Twin
+# VALE 0.9 — Unified Presence
 
-VALE 0.8.1 jest działającym prototypem fizycznego towarzysza AI. Jedna aplikacja łączy
-kamerę, wykrywanie obecności, rozmowę tekstową i głosową, pamięć, jawny stan
-wewnętrzny, wybór intencji, subtelną twarz oraz symulowane ciało przyszłego robota.
+VALE 0.9 jest jednym lokalnym produktem łączącym rozmowę, percepcję, osobowość,
+pamięć, inicjatywę i cyfrowe ciało przyszłego robota. Główny ekran składa się z dwóch
+rzeczy: żywego modelu VALE oraz rozmowy. Laboratoria ruchu, charakteru i diagnostyka
+są dostępne osobno i używają dokładnie tego samego runtime.
 
 ## Uruchomienie na Windows
 
-1. Przy pierwszym użyciu uruchom `1_SETUP_VALE.bat` i wybierz instalację zalecaną.
+1. Przy pierwszym użyciu uruchom `1_SETUP_VALE.bat`.
 2. Uruchom `2_START_VALE.bat`.
-3. VALE otworzy w domyślnej przeglądarce `http://127.0.0.1:8765`.
+3. Otworzy się `http://127.0.0.1:8765`.
 
-Nie trzeba otwierać PowerShella. Jeśli strona nie otworzy się automatycznie, wpisz
-adres `http://127.0.0.1:8765` w Chrome, Edge albo przeglądarce Codex.
+`3_START_VALE_HARDWARE.bat` jest wyłącznie narzędziem stanowiskowym po wykonaniu
+kalibracji i nie jest potrzebny do zwykłego uruchomienia produktu.
 
-## Control Room 2.0
+Nie trzeba otwierać PowerShella. Jeżeli przeglądarka nie otworzy się automatycznie,
+wpisz powyższy adres w Chrome, Edge lub przeglądarce Codex.
 
-- **VALE Stage** — pełny Digital Twin 4DOF z bazą, przegubami, ekranem i kamerą;
-- **Conversation** — przestronny panel tekstu, mikrofonu i streamowanej odpowiedzi;
-- **Perception** — mały, rozszerzalny podgląd kamery z track ID i confidence;
-- **Simulation** — pełnoekranowy widok robota do demonstracji i strojenia;
-- **Face** — ten sam renderer twarzy w formacie przyszłego ekranu AMOLED;
-- **State & Trace** — diagnostyka dostępna w drawerze, a nie na głównej scenie;
-- **Character / Scenarios / Memory / System / History** — osobne laboratoria;
-- **System** — prawdziwe FPS, tempo runtime, payload i opóźnienia providerów.
+## Co jest nowe w 0.9
 
-## Tryb lokalny i opcjonalna chmura
+- jeden `ExpressionPlan` koordynuje ciało, wzrok, brwi, powieki, mowę i fazę tury;
+- jeden silnik delta-time składa pozę semantyczną, gaze i ograniczone gesty;
+- ruch ma limity prędkości, przyspieszenia i jerk oraz zachowuje się tak samo przy
+  30, 60 i 144 FPS;
+- Digital Twin używa hierarchii J1–J4 oraz wymiarów z oficjalnego URDF RoArm-M2-S;
+- ekran ma profil DFRobot DFR1262, 2400 × 1080; mocowanie i offset kamery są jawnie
+  opisanymi założeniami VALE do czasu finalnego CAD;
+- Face v2 ma brwi, asymetrię, powieki, gaze, mruganie i stany turn-taking;
+- inicjatywa jest ograniczona przez wartość, koszt przerwania, cooldown, budżet,
+  prywatność, tryb cichy i zajętość użytkownika;
+- wpisanie lub rozpoczęcie słuchania w trakcie odpowiedzi działa jako barge-in;
+- Control Room ma własną tożsamość VALE, trzy główne widoki i czytelność od 11 px;
+- LAB zawiera sekwencje ruchu, scenariusze, nagrywanie/odtwarzanie zachowania i
+  regulatory charakteru;
+- SYSTEM udostępnia tryby `LOCAL`, `HYBRID`, `QUALITY`, opóźnienia i metryki ruchu.
 
-Domyślnie VALE używa lokalnego Qwen3-4B, faster-whisper, Piper, OpenCV i SQLite.
-Chmura nie jest wymagana. Można jednak utworzyć lokalny plik `.env`:
+## Jedna architektura
 
-```env
-VALE_LLM_PROVIDER=cloud
-VALE_LLM_API_KEY=twoj_klucz
-VALE_LLM_MODEL=your-provider-model
-VALE_LLM_BASE_URL=https://api.openai.com/v1
+```text
+Camera / microphone / text / scenario
+                 ↓
+  World + relationship + memory + state
+                 ↓
+     SocialIntent / InitiativeController
+                 ↓
+            BehaviorPlan
+                 ↓
+           ExpressionPlan
+        ↙          ↓           ↘
+      face    unified motion   speech
+                    ↓
+     simulator or safety-gated hardware
 ```
 
-Klucz nigdy nie trafia do repozytorium. Bez klucza system uruchamia się w trybie
-ograniczonym zamiast się wywracać. Obraz kamery nie jest automatycznie wysyłany do
-chmury; obecny cloud provider dotyczy wyłącznie tekstowego LLM.
+LLM wybiera treść i reakcję semantyczną. Nie generuje bezpośrednio kątów serw ani
+`MotionCommand`. Ruch fizyczny nadal musi przejść przez planner, limity, E-stop i
+actuator.
 
-## Degraded mode
+## Tryby obliczeń
 
-- brak kamery → nadal działa tekst i pozostały runtime;
-- brak mikrofonu lub STT → nadal działa pole tekstowe;
-- brak TTS → odpowiedź pozostaje widoczna;
-- brak LLM → Control Room jasno pokazuje przyczynę;
-- błąd Digital Twin → cognition i rozmowa pozostają oddzielone;
-- brak ESP32 → używany jest `SimulatorActuator`.
+- `LOCAL` — prywatność i modele dostępne na tym komputerze;
+- `HYBRID` — lokalna percepcja/audio/pamięć oraz opcjonalny zdalny LLM;
+- `QUALITY` — preferencja najlepszego skonfigurowanego modelu rozmowy.
 
-## Bezpieczeństwo i prywatność
+Tryb nie omija zgody, prywatności ani bezpiecznych fallbacków. Bez modeli aplikacja
+uruchamia się w trybie ograniczonym, a rozmowa tekstowa i Digital Twin pozostają
+dostępne. Zmiana trybu zapisuje lokalną preferencję w `data/compute_mode.txt`; wybór
+providera jest stosowany przy kolejnym uruchomieniu, żeby nie przerywać aktywnej
+rozmowy ani przeładowywać modelu w tle.
 
-LLM wybiera wyłącznie semantyczną intencję. Nie może wysłać kątów przegubów ani
-`MotionCommand`. Fizyczny ruch nadal musi przejść przez Motion Planner, limity,
-E-stop i Actuator. Przycisk prywatności zatrzymuje mikrofon i usuwa kontekst wizualny.
-VALE nie zapisuje pełnego wideo ani surowego audio; log sesji zawiera zdarzenia,
-decyzje, tekst, providera i opóźnienia.
+## Ważne ograniczenie sprzętowe
 
-`3_START_VALE_HARDWARE.bat` pozostaje wyłącznie narzędziem stanowiskowym dla
-skalibrowanego ESP32 i mechaniki. Control Room 0.8.1 używa bezpiecznego Digital Twin.
+VALE 0.9 jest zaawansowanym Digital Twin i runtime produktu, ale nie jest jeszcze
+gotowym sterownikiem fizycznego RoArm-M2-S z ekranem. Geometria została urealniona,
+jednak mocowanie ekranu, masa, bezwładność, zasilanie, kolizje, końcowe limity i
+kalibracja prawdziwych osi wymagają CAD oraz testów stanowiskowych. Samo podłączenie
+mechaniki nie może automatycznie włączyć ruchu.
+
+## Prywatność i bezpieczeństwo
+
+- tryb prywatności zatrzymuje mikrofon i usuwa kontekst wizualny;
+- nie są zapisywane pełne wideo ani surowe audio;
+- pamięć `SELF_HISTORY` wymaga dowodu prawdziwego zdarzenia;
+- inicjatywa nie może ominąć privacy/quiet/suppression;
+- połączenie sprzętowe jest fail-closed i wymaga jawnego `ENABLE MOTION`;
+- model językowy nigdy nie jest źródłem bezpośredniej komendy serwa.
 
 ## Uruchamianie techniczne
 
@@ -71,15 +97,12 @@ mypy src/vale
 vale-self-test
 ```
 
-Wymagany jest Python 3.12. Node.js nie jest potrzebny: Control Room jest lekką,
-lokalną aplikacją webową serwowaną bezpośrednio przez runtime Pythona.
-
-## Najważniejsze dokumenty
+## Dokumenty
 
 - [ARCHITECTURE.md](ARCHITECTURE.md)
+- [docs/PRODUCT_INTEGRATION_V090.md](docs/PRODUCT_INTEGRATION_V090.md)
+- [docs/V0_9_ACCEPTANCE.md](docs/V0_9_ACCEPTANCE.md)
 - [docs/CONTROL_ROOM.md](docs/CONTROL_ROOM.md)
-- [docs/CONTROL_ROOM_2.md](docs/CONTROL_ROOM_2.md)
-- [docs/V0_8_ACCEPTANCE.md](docs/V0_8_ACCEPTANCE.md)
 - [HARDWARE.md](HARDWARE.md)
 - [DECISIONS.md](DECISIONS.md)
 - [CHANGELOG.md](CHANGELOG.md)

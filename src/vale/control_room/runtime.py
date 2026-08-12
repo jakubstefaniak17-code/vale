@@ -19,10 +19,12 @@ from vale.audio.providers import (
     TextOnlySpeechSynthesisProvider,
 )
 from vale.audio.vad import EnergyVoiceActivityDetector
+from vale.behavior.initiative import InitiativeContext, InitiativeController, InitiativeKind
 from vale.behavior.presence import PresenceEngine
 from vale.common.config import ValeConfig
 from vale.control_room.events import EventBus
 from vale.control_room.models import (
+    ComputeMode,
     ConversationMessage,
     MemoryContext,
     Observation,
@@ -45,6 +47,8 @@ from vale.conversation.nonverbal import NonverbalBehaviorPlanner
 from vale.conversation.orchestrator import ConversationOrchestrator
 from vale.conversation.providers import LanguageModelProvider, UnavailableLanguageModelProvider
 from vale.conversation.runtime import ConversationRuntime
+from vale.embodiment.expression import ExpressionPlanner
+from vale.embodiment.geometry import ArmGeometry
 from vale.memory.models import MemoryRecord, ObjectLastSeen
 from vale.memory.presence_store import PresenceMemoryStore
 from vale.memory.store import ConversationMemoryStore
@@ -66,6 +70,7 @@ SCENARIOS = frozenset(
         "NO_ACTIVITY",
         "USER_INTERRUPTS",
         "VALE_ERROR",
+        "VALE_INITIATES",
     }
 )
 
@@ -87,16 +92,26 @@ class PresenceContextAssembler(ContextAssembler):
         state = self.engine.internal
         policy = presence_policy_prompt(self.engine.profile)
         regulators = (
-            f"Regulatory bieżące: zaangażowanie={state.engagement:.2f}, "
+            "[CURRENT REGULATORS]\n"
+            f"zaangażowanie={state.engagement:.2f}, "
             f"energia społeczna={state.social_energy:.2f}, "
             f"niepewność={state.uncertainty:.2f}. "
             "Nie opisuj tych liczb użytkownikowi; mają tylko modulować zachowanie."
         )
-        return replace(base, system_prompt=f"{policy}\n{regulators}\n{base.system_prompt}")
+        return replace(
+            base,
+            system_prompt=(
+                f"[IDENTITY AND VALUES]\n{policy}\n\n"
+                f"{regulators}\n\n"
+                "[RELATIONSHIP]\nTraktuj relację jako ciągłą, ale nie udawaj wspomnień, "
+                "których nie ma w przekazanym kontekście.\n\n"
+                f"[TURN POLICY]\n{base.system_prompt}"
+            ),
+        )
 
 
 class ControlRoomRuntime:
-    """Headless v0.8 runtime observed by the browser Control Room."""
+    """Headless v0.9 product runtime observed by the browser Control Room."""
 
     def __init__(
         self,
@@ -131,7 +146,27 @@ class ControlRoomRuntime:
         self._ui_fps = 0.0
         self._ui_render_ms = 0.0
         self._ui_renders_per_second = 0.0
+        self._frame_time_variance_ms2 = 0.0
+        self._dropped_frames = 0
+        self._pose_error_deg = 0.0
+        self._pose_stable = True
         self._relationship = RelationshipState()
+        self._geometry = ArmGeometry()
+        self._expression_planner = ExpressionPlanner()
+        self._initiative = InitiativeController()
+        self._last_interaction_at = time.monotonic()
+        mode_value = os.environ.get("VALE_COMPUTE_MODE", "").strip()
+        mode_path = self.data_directory / "compute_mode.txt"
+        if not mode_value and mode_path.is_file():
+            try:
+                mode_value = mode_path.read_text(encoding="utf-8").strip()
+            except OSError:
+                mode_value = ""
+        try:
+            self._compute_mode = ComputeMode((mode_value or "HYBRID").upper())
+        except ValueError:
+            self._compute_mode = ComputeMode.HYBRID
+        self._quiet_mode = os.environ.get("VALE_QUIET_MODE", "0").strip() == "1"
         self._profile = self._load_profile()
         self.presence = PresenceEngine(self._profile)
         self.presence_memory = PresenceMemoryStore(
@@ -167,6 +202,8 @@ class ControlRoomRuntime:
             minimum_utterance_seconds=config.conversation.minimum_utterance_seconds,
         )
         self._snapshot = RuntimeSnapshot(
+            geometry=self._geometry,
+            compute_mode=self._compute_mode,
             providers=self._provider_state(self.conversation.snapshot()),
         )
         self._session_path = self._new_session_path()
@@ -177,9 +214,9 @@ class ControlRoomRuntime:
         self._stop.clear()
         self.vision.start()
         self.conversation.start(load_model=True)
-        self._thread = Thread(target=self._run, name="vale-v080-runtime", daemon=True)
+        self._thread = Thread(target=self._run, name="vale-v090-runtime", daemon=True)
         self._thread.start()
-        self.events.publish("runtime.started", {"version": "0.8.1"})
+        self.events.publish("runtime.started", {"version": "0.9.0"})
 
     def close(self) -> None:
         self._stop.set()
@@ -199,7 +236,14 @@ class ControlRoomRuntime:
             return self._latest_jpeg
 
     def update_client_metrics(
-        self, fps: float, render_ms: float, renders_per_second: float = 0.0
+        self,
+        fps: float,
+        render_ms: float,
+        renders_per_second: float = 0.0,
+        frame_time_variance_ms2: float = 0.0,
+        dropped_frames: int = 0,
+        pose_error_deg: float = 0.0,
+        pose_stable: bool = True,
     ) -> None:
         with self._lock:
             self._ui_fps = max(0.0, min(240.0, float(fps)))
@@ -207,11 +251,23 @@ class ControlRoomRuntime:
             self._ui_renders_per_second = max(
                 0.0, min(120.0, float(renders_per_second))
             )
+            self._frame_time_variance_ms2 = max(0.0, min(10000.0, float(frame_time_variance_ms2)))
+            self._dropped_frames = max(0, min(1_000_000, int(dropped_frames)))
+            self._pose_error_deg = max(0.0, min(360.0, float(pose_error_deg)))
+            self._pose_stable = bool(pose_stable)
 
     def submit_text(self, text: str) -> bool:
         cleaned = text.strip()
         if not cleaned:
             return False
+        current = self.conversation.snapshot().state
+        if current in {
+            ConversationState.THINKING,
+            ConversationState.TRANSCRIBING,
+            ConversationState.SPEAKING,
+        }:
+            self.conversation.stop_speaking()
+            self.events.publish("conversation.barge_in", {"previous": current.value})
         accepted = self.conversation.submit_text(cleaned)
         if accepted:
             now = time.time()
@@ -219,6 +275,7 @@ class ControlRoomRuntime:
                 self._messages.append(ConversationMessage("user", cleaned, now))
                 self._awaiting_response = True
                 self._turn_started_at = time.perf_counter()
+                self._last_interaction_at = time.monotonic()
             self.events.publish("conversation.user", {"text": cleaned})
             self._log("conversation.user", {"text": cleaned})
         return accepted
@@ -252,11 +309,56 @@ class ControlRoomRuntime:
             self.submit_text(text)
         elif normalized == "USER_INTERRUPTS":
             self.stop_response()
+        elif normalized == "VALE_INITIATES":
+            self._start_initiative()
         self.events.publish("scenario.triggered", {"name": normalized, "text": text})
         self._log("scenario.triggered", {"name": normalized})
 
     def profile(self) -> PresenceProfile:
         return self.presence.profile
+
+    def compute_mode(self) -> ComputeMode:
+        return self._compute_mode
+
+    def set_compute_mode(self, mode: str) -> ComputeMode:
+        selected = ComputeMode(mode.strip().upper())
+        self._compute_mode = selected
+        self.data_directory.mkdir(parents=True, exist_ok=True)
+        (self.data_directory / "compute_mode.txt").write_text(
+            selected.value + "\n", encoding="utf-8"
+        )
+        self.events.publish("compute_mode.changed", {"mode": selected.value})
+        self._log("compute_mode.changed", {"mode": selected.value})
+        return selected
+
+    def _start_initiative(self) -> bool:
+        now = time.monotonic()
+        decision = self._initiative.decide(
+            InitiativeContext(
+                now=now,
+                person_present=True,
+                conversation_active=self.conversation.snapshot().state
+                not in {ConversationState.IDLE, ConversationState.INTERRUPTED},
+                privacy=self._privacy,
+                quiet_mode=self._quiet_mode,
+                seconds_since_interaction=max(60.0, now - self._last_interaction_at),
+                novelty=0.9,
+                relevance=0.8,
+                opportunity=0.9,
+                relationship=self._relationship.familiarity,
+            ),
+            commit=True,
+        )
+        if decision.kind is not InitiativeKind.VERBAL or not decision.prompt:
+            return False
+        accepted = self.conversation.submit_text(decision.prompt)
+        if accepted:
+            with self._lock:
+                self._awaiting_response = True
+                self._turn_started_at = time.perf_counter()
+            self.events.publish("initiative.started", {"kind": decision.kind.value})
+            self._log("initiative.started", {"kind": decision.kind.value})
+        return accepted
 
     def update_profile(self, values: dict[str, object]) -> PresenceProfile:
         profile = self.presence.profile.with_updates(values)
@@ -319,6 +421,15 @@ class ControlRoomRuntime:
             internal, social, plan, embodiment, trace = self.presence.evaluate(
                 observation, conversation, self._privacy, forced
             )
+            expression = self._expression_planner.plan(
+                embodiment.body_pose.value,
+                embodiment.face_state.value,
+                embodiment.motion_style.value,
+                conversation.state.value,
+                embodiment.gaze.type.value,
+                embodiment.gaze.x,
+                embodiment.gaze.y,
+            )
             behavior_latency = (time.perf_counter() - behavior_started) * 1000.0
             camera_active = vision.camera_active and not self._privacy
             degraded = self._degraded_reasons(vision.error, conversation)
@@ -380,6 +491,10 @@ class ControlRoomRuntime:
                 ui_fps=self._ui_fps,
                 ui_render_ms=self._ui_render_ms,
                 ui_renders_per_second=self._ui_renders_per_second,
+                frame_time_variance_ms2=self._frame_time_variance_ms2,
+                dropped_frames=self._dropped_frames,
+                pose_error_deg=self._pose_error_deg,
+                pose_stable=self._pose_stable,
             )
             updated = RuntimeSnapshot(
                 sequence=self._sequence,
@@ -388,17 +503,24 @@ class ControlRoomRuntime:
                 memory=memory,
                 behavior=plan,
                 embodiment=embodiment,
+                expression=expression,
+                geometry=self._geometry,
                 trace=trace,
                 latency=latency,
                 providers=self._provider_state(conversation),
                 performance=performance,
                 conversation=tuple(self._messages),
                 streaming_text=conversation.streaming_text,
+                compute_mode=self._compute_mode,
             )
             camera_render_key = (vision.timestamp, camera_active, vision.error)
             if camera_render_key != self._last_camera_render_key:
                 jpeg = self._render_camera(
-                    vision.frame, vision.detection, camera_active, vision.error
+                    vision.frame,
+                    vision.detection,
+                    camera_active,
+                    vision.error,
+                    self._privacy,
                 )
                 self._last_camera_render_key = camera_render_key
             else:
@@ -445,6 +567,7 @@ class ControlRoomRuntime:
                 last_interaction_at=now,
             )
             self._turn_started_at = None
+            self._last_interaction_at = time.monotonic()
         self.events.publish("conversation.vale", {"text": text})
         self._log("conversation.vale", {"text": text})
 
@@ -511,6 +634,7 @@ class ControlRoomRuntime:
         detection: FaceDetection | None,
         active: bool,
         error: str | None,
+        privacy: bool = False,
     ) -> bytes | None:
         if frame is None:
             frame = np.zeros((360, 640, 3), dtype=np.uint8)
@@ -536,7 +660,7 @@ class ControlRoomRuntime:
             )
         else:
             frame = frame.copy()
-        if not active:
+        if privacy:
             frame[:] = 0
             cv2.putText(
                 frame,
@@ -548,7 +672,7 @@ class ControlRoomRuntime:
                 2,
                 cv2.LINE_AA,
             )
-        elif detection is not None:
+        elif active and detection is not None:
             x, y, width, height = detection.x, detection.y, detection.width, detection.height
             cv2.rectangle(frame, (x, y), (x + width, y + height), (115, 236, 183), 2)
             cv2.putText(
@@ -568,6 +692,10 @@ class ControlRoomRuntime:
         requested = os.environ.get("VALE_LLM_PROVIDER", "auto").strip().casefold()
         api_key = os.environ.get("VALE_LLM_API_KEY", "").strip()
         cloud_model = os.environ.get("VALE_LLM_MODEL", "").strip()
+        if self._compute_mode is ComputeMode.LOCAL:
+            requested = "local"
+        elif self._compute_mode is ComputeMode.QUALITY and requested == "auto" and api_key:
+            requested = "cloud"
         if requested in {"cloud", "openai", "openai-compatible"} and api_key:
             self._llm_location = ProviderLocation.CLOUD
             return OpenAICompatibleLanguageModelProvider(
@@ -686,7 +814,7 @@ class ControlRoomRuntime:
         directory = self.data_directory / "sessions"
         directory.mkdir(parents=True, exist_ok=True)
         stamp = time.strftime("%Y%m%d-%H%M%S")
-        return directory / f"vale-v080-{stamp}.jsonl"
+        return directory / f"vale-v090-{stamp}.jsonl"
 
     def _log(self, event_type: str, payload: dict[str, object]) -> None:
         record = {"timestamp": time.time(), "type": event_type, "payload": payload}

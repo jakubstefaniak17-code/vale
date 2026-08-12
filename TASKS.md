@@ -1,5 +1,21 @@
 # Zadania
 
+## VALE 0.9 — Product Integration / Unified Presence
+
+- [x] analiza v0.8.1 i jedna gałąź integracyjna;
+- [x] ArmGeometry z oficjalnego URDF i jawne aproksymacje VALE;
+- [x] MotionState, TargetPose, MotionTrajectory, MotionLayer i style;
+- [x] delta-time, fixed-step, velocity/acceleration/jerk limits;
+- [x] wspólny ExpressionPlan, brwi, powieki, gaze i turn phase;
+- [x] barge-in tekst/mikrofon i interruptible response;
+- [x] InitiativeController z cost/value, privacy, quiet, cooldown i budget;
+- [x] prompt hierarchy oraz naturalny krótki polski;
+- [x] LIVE/LAB/SYSTEM, Motion Test, Character Replay, compute modes;
+- [x] DFR1262 2400 × 1080 i responsywna typografia od 11 px;
+- [x] testy automatyczne i dokumentacja acceptance;
+- [ ] finalny CAD i fizyczna kalibracja kompletnego RoArm-M2-S;
+- [ ] manualna sesja głosowa i akceptacja mechaniki.
+
 ## VALE 0.8 — Ambient Companion / Control Room
 
 - [x] wspólne serializowalne modele stanu;

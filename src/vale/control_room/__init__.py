@@ -1,4 +1,4 @@
-"""VALE v0.8 realtime Control Room and presence runtime."""
+"""VALE v0.9 unified realtime Control Room and presence runtime."""
 
 from vale.control_room.models import RuntimeSnapshot, SocialIntent
 

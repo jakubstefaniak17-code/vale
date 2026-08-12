@@ -1,5 +1,13 @@
 # VALE 0.7 — lokalna rozmowa i reakcje ucieleśnione
 
+## Integracja 0.9
+
+Rozmowa jest częścią tego samego `ExpressionPlan` co ciało i twarz. Hierarchia promptu
+oddziela tożsamość/wartości, regulatory, relację/pamięć, politykę tury, świat i wejście
+użytkownika. Nowy tekst lub mikrofon podczas generowania ma osobny numer tury i działa
+jako barge-in; wynik anulowanej generacji nie może zostać opublikowany w nowej turze.
+Odpowiedzi pozostają krótkie, naturalne i pełne, bez asystenckich formułek.
+
 ## Co działa
 
 VALE 0.7 prowadzi krótką rozmowę po polsku, korzystając wyłącznie z modeli uruchamianych

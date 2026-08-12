@@ -115,6 +115,16 @@ class PresenceEngine:
         elif forced_event == "LOUD_SOUND":
             intent = SocialIntent.ASK
             steps.append(DecisionStep(now, "novel_stimulus", "Nowy dźwięk wzbudził ciekawość"))
+        elif forced_event == "VALE_INITIATES":
+            intent = SocialIntent.ASK
+            steps.append(
+                DecisionStep(
+                    now,
+                    "initiative_value_gate",
+                    "Wartość kontaktu przekroczyła koszt przerwania; "
+                    "budżet i cooldown zaakceptowane",
+                )
+            )
         elif forced_event == "SECOND_PERSON_ENTERS":
             intent = SocialIntent.ACKNOWLEDGE
             steps.append(DecisionStep(now, "group_changed", "Pojawiła się druga osoba"))
@@ -127,9 +137,7 @@ class PresenceEngine:
         elif conversation.state is ConversationState.THINKING and conversation.streaming_text:
             intent = SocialIntent.ANSWER
             steps.append(
-                DecisionStep(
-                    now, "first_token", "Pierwsze słowa odpowiedzi są już dostępne"
-                )
+                DecisionStep(now, "first_token", "Pierwsze słowa odpowiedzi są już dostępne")
             )
         elif conversation.state in {ConversationState.THINKING, ConversationState.TRANSCRIBING}:
             intent = SocialIntent.WAIT

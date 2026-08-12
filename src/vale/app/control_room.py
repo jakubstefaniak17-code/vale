@@ -14,7 +14,7 @@ from vale.vision.camera_selection import read_camera_index
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="VALE v0.8.1 Control Room 2.0")
+    parser = argparse.ArgumentParser(description="VALE v0.9 Unified Presence")
     parser.add_argument("--config", default="config/default.yaml")
     parser.add_argument("--camera", type=int)
     parser.add_argument("--host", default="127.0.0.1")

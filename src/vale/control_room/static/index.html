@@ -3,60 +3,53 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#07090d">
-  <title>VALE — Robot Simulation</title>
+  <meta name="theme-color" content="#090a0d">
+  <title>VALE — Unified Presence</title>
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <div class="noise" aria-hidden="true"></div>
   <header class="app-bar">
     <button class="identity" data-view-target="live" aria-label="VALE Live">
-      <span class="identity-orbit"><i></i></span>
-      <span><strong>VALE</strong><small>COGNITIVE ROBOT · 0.8.1</small></span>
+      <span class="vale-mark" aria-hidden="true"></span>
+      <span><strong>VALE</strong><small>UNIFIED PRESENCE · 0.9</small></span>
     </button>
     <nav class="nav" aria-label="Główne widoki">
       <button class="nav-item active" data-view="live">LIVE</button>
-      <button class="nav-item" data-view="character">CHARACTER</button>
-      <button class="nav-item" data-view="scenario">SCENARIOS</button>
-      <button class="nav-item" data-view="memory">MEMORY</button>
+      <button class="nav-item" data-view="lab">LAB</button>
       <button class="nav-item" data-view="system">SYSTEM</button>
-      <button class="nav-item" data-view="history">HISTORY</button>
     </nav>
     <div class="app-actions">
-      <button id="simulationButton" class="action-button"><span>◇</span> SIMULATION</button>
-      <button id="faceOnlyButton" class="action-button"><span>◉</span> FACE</button>
-      <button id="privacyButton" class="round-button" title="Prywatność" aria-label="Prywatność">⌁</button>
-      <div id="runtimeStatus" class="runtime-dot"><i></i><span>STARTING</span></div>
+      <button id="simulationButton" class="plain-button">PEŁNY MODEL</button>
+      <button id="faceOnlyButton" class="plain-button">EKRAN</button>
+      <button id="privacyButton" class="icon-button" title="Prywatność" aria-label="Prywatność">◌</button>
+      <div id="runtimeStatus" class="runtime-status"><i></i><span>STARTING</span></div>
     </div>
   </header>
 
   <main class="workspace">
     <section id="liveView" class="view active live-view">
       <section class="vale-stage" aria-label="VALE Stage">
-        <div class="stage-atmosphere"><i></i><i></i><i></i></div>
         <div class="stage-header">
-          <div><small>VALE STAGE</small><span id="presenceLabel">Waiting for presence</span></div>
-          <div id="intention" class="intent-pill"><i></i><span>OBSERVING</span></div>
+          <div><small>VALE STAGE</small><span id="presenceLabel">Czekam na obecność</span></div>
+          <div id="intention" class="intent"><i></i><span>OBSERVE</span></div>
         </div>
 
         <div id="robotScene" class="robot-scene">
+          <div class="scale-reference"><span>RoArm-M2-S</span><i></i><b>798 mm envelope</b></div>
           <div class="floor-shadow"></div>
-          <div id="robotRoot" class="robot-root">
-            <div class="robot-base">
-              <div class="base-ring"></div><div class="base-shell"><span class="base-logo">V</span></div>
-              <div class="camera-pod"><i></i><span></span></div>
-            </div>
-            <div class="joint joint-base"><span></span></div>
-            <div class="arm-chain arm-a">
-              <div class="arm-segment"><i></i><b></b></div>
-              <div class="joint joint-shoulder"><span></span></div>
-              <div class="arm-chain arm-b">
-                <div class="arm-segment"><i></i><b></b></div>
-                <div class="joint joint-elbow"><span></span></div>
-                <div class="arm-chain arm-c">
-                  <div class="arm-segment short"><i></i><b></b></div>
-                  <div class="joint joint-wrist"><span></span></div>
-                  <div class="display-neck"></div>
+          <div id="robotRoot" class="robot-root" aria-label="Cyfrowy bliźniak RoArm-M2-S z ekranem VALE">
+            <div class="robot-base"><div class="base-foot"></div><div class="base-body"><span class="base-logo">V</span></div><div class="camera-pod"><i></i><span></span></div></div>
+            <div class="joint joint-j1"><span>J1</span></div>
+            <div class="arm-chain chain-j2">
+              <div class="arm-link link-upper"><i></i><b></b></div>
+              <div class="joint joint-j2"><span>J2</span></div>
+              <div class="arm-chain chain-j3">
+                <div class="arm-link link-forearm"><i></i><b></b></div>
+                <div class="joint joint-j3"><span>J3</span></div>
+                <div class="arm-chain chain-j4">
+                  <div class="wrist-link"></div>
+                  <div class="joint joint-j4"><span>J4</span></div>
+                  <div class="display-mount"></div>
                   <div id="stageFace" class="face-host"></div>
                 </div>
               </div>
@@ -64,84 +57,79 @@
           </div>
         </div>
 
-        <button id="cameraCard" class="camera-card" aria-label="Powiększ podgląd kamery">
-          <img id="cameraFeed" src="/api/camera.mjpg" alt="Podgląd kamery VALE">
-          <span class="camera-vignette"></span>
+        <div class="camera-card">
+          <img id="cameraFeed" src="/api/camera.jpg" alt="Podgląd kamery VALE">
           <span class="camera-live"><i></i> PERCEPTION</span>
           <span class="camera-track"><b id="trackId">NO TARGET</b><small id="confidence">0%</small></span>
-        </button>
+        </div>
 
         <div class="stage-footer">
-          <div class="state-summary">
-            <small>CURRENT STATE</small>
-            <strong id="stateWords">Calm · Observing</strong>
-          </div>
+          <div><small>STAN</small><strong id="stateWords">Spokojny · Obserwuje</strong></div>
           <p id="intentionReason">Spokojnie obserwuje otoczenie.</p>
-          <button id="drawerButton" class="text-button">STATE & TRACE <span>⌃</span></button>
+          <button id="drawerButton" class="text-button">SZCZEGÓŁY</button>
         </div>
 
         <aside id="stateDrawer" class="state-drawer" aria-hidden="true">
-          <div class="drawer-head"><div><small>LIVE STATE</small><h2 id="bodyPose">IDLE</h2></div><button id="drawerClose" class="round-button">×</button></div>
+          <div class="drawer-head"><div><small>LIVE STATE</small><h2 id="bodyPose">IDLE</h2></div><button id="drawerClose" class="icon-button">×</button></div>
           <div class="drawer-grid">
-            <div><h3>Internal state</h3><div id="internalState" class="meters"></div></div>
-            <div><h3>Decision trace</h3><div id="decisionTrace" class="trace"></div></div>
-            <div><h3>Motion</h3><dl id="motionState" class="data-list"></dl></div>
+            <div><h3>Regulatory</h3><div id="internalState" class="meters"></div></div>
+            <div><h3>Decyzja</h3><div id="decisionTrace" class="trace"></div></div>
+            <div><h3>Ruch</h3><dl id="motionState" class="data-list"></dl></div>
           </div>
         </aside>
       </section>
 
       <aside class="conversation-panel">
         <div class="conversation-header">
-          <div><small>CONVERSATION</small><h1 id="conversationState">VALE is here</h1></div>
-          <button id="stopButton" class="round-button" title="Przerwij odpowiedź">■</button>
+          <div><small>ROZMOWA</small><h1 id="conversationState">VALE jest tutaj</h1><span id="turnPhase">OPEN</span></div>
+          <button id="stopButton" class="icon-button" title="Przerwij odpowiedź">■</button>
         </div>
-        <div id="messages" class="messages">
-          <div class="welcome-message"><small>VALE</small><p>Jestem. Możesz mówić albo pisać.</p></div>
-        </div>
+        <div id="messages" class="messages"><div class="welcome-message"><small>VALE</small><p>Jestem. Możesz mówić albo pisać.</p></div></div>
         <div id="streaming" class="streaming hidden"><small>VALE</small><p></p><i></i></div>
         <form id="chatForm" class="composer">
-          <textarea id="chatInput" rows="1" placeholder="Powiedz coś do VALE…" aria-label="Wiadomość"></textarea>
-          <div class="composer-actions">
-            <button type="button" id="micButton" class="composer-button" title="Mikrofon" aria-label="Mikrofon"><i></i></button>
-            <button type="submit" class="send-button" aria-label="Wyślij">↑</button>
-          </div>
+          <textarea id="chatInput" rows="1" placeholder="Napisz do VALE…" aria-label="Wiadomość"></textarea>
+          <button type="button" id="micButton" class="mic-button" title="Mikrofon" aria-label="Mikrofon"><i></i></button>
+          <button type="submit" class="send-button" aria-label="Wyślij">↑</button>
         </form>
-        <div class="conversation-foot"><span id="voiceNote">TEXT READY</span><span>ENTER TO SEND</span></div>
+        <div class="conversation-foot"><span id="voiceNote">TEKST GOTOWY</span><span>ENTER · WYŚLIJ</span></div>
       </aside>
     </section>
 
-    <section id="characterView" class="view lab-view">
-      <header class="section-intro"><small>CHARACTER LAB</small><h1>Jak VALE jest obecny.</h1><p>Regulatory wpływają na kolejną interakcję. Wartości fundamentalne pozostają stałe.</p></header>
-      <div class="lab-columns"><div id="profileControls" class="control-grid surface"></div><aside class="surface principle-card"><small>NON-NEGOTIABLE</small><h2>Presence without manipulation.</h2><ul><li>Epistemiczna uczciwość</li><li>Prywatność i prawo do ciszy</li><li>Autonomia intelektualna</li><li>Brak udawania świadomości</li></ul><div class="button-row"><button id="resetProfile" class="secondary-button">RESET</button><button id="loadProfile" class="secondary-button">LOAD</button><button id="saveProfile" class="primary-button">SAVE PROFILE</button></div></aside></div>
+    <section id="labView" class="view lab-view">
+      <header class="section-intro"><small>PRODUCT LAB</small><h1>Jedna postać, wszystkie warstwy.</h1><p>Testuj pełne zachowanie, ruch i charakter na tym samym runtime co widok LIVE.</p></header>
+      <div class="lab-layout">
+        <section class="lab-section motion-lab">
+          <div class="section-title"><div><small>MOTION TEST</small><h2>Sekwencje ciała</h2></div><span id="motionLabStatus">RUNTIME</span></div>
+          <div id="motionSequenceGrid" class="sequence-grid"></div>
+          <div class="replay-row"><button id="recordCharacter" class="secondary-button">NAGRAJ ZACHOWANIE</button><button id="replayCharacter" class="secondary-button" disabled>ODTWÓRZ</button><span id="replayStatus">0 klatek</span></div>
+        </section>
+        <section class="lab-section scenario-lab">
+          <div class="section-title"><div><small>SCENARIO LAB</small><h2>Pełne sytuacje</h2></div></div>
+          <div id="scenarioGrid" class="scenario-grid"></div>
+        </section>
+        <section class="lab-section character-lab">
+          <div class="section-title"><div><small>CHARACTER LAB</small><h2>Regulatory osobowości</h2></div></div>
+          <div class="character-grid"><div id="profileControls" class="control-grid"></div><aside class="principles"><small>STAŁE WARTOŚCI</small><p>Uczciwość poznawcza · prywatność · brak manipulacji · prawo do ciszy · autonomia użytkownika.</p><div class="button-row"><button id="resetProfile" class="secondary-button">RESET</button><button id="loadProfile" class="secondary-button">WCZYTAJ</button><button id="saveProfile" class="primary-button">ZAPISZ</button></div></aside></div>
+        </section>
+      </div>
     </section>
 
-    <section id="scenarioView" class="view lab-view">
-      <header class="section-intro"><small>SCENARIO LAB</small><h1>Jedno kliknięcie. Całe zachowanie.</h1><p>Każdy scenariusz przechodzi przez ten sam runtime, Observer i Behavior Engine.</p></header>
-      <div id="scenarioGrid" class="scenario-grid"></div>
-    </section>
-
-    <section id="memoryView" class="view lab-view">
-      <header class="section-intro"><small>MEMORY</small><h1>Pamięć z pochodzeniem.</h1><p>VALE odróżnia fakty, preferencje, relacje i historię własnych prawdziwych zdarzeń.</p></header>
-      <div class="info-grid"><article class="surface stat-hero"><span id="memoryCount">0</span><small>RETRIEVED THIS TURN</small></article><article class="surface info-card"><small>STORAGE</small><h2>Local SQLite</h2><p>Bez surowego obrazu i dźwięku. SELF_HISTORY wymaga dowodu w logu.</p></article><article class="surface info-card"><small>RELATIONSHIP</small><h2 id="familiarity">New presence</h2><p id="relationshipDetail">Relacja rozwija się wyłącznie przez prawdziwe interakcje.</p></article></div>
-    </section>
-
-    <section id="systemView" class="view lab-view">
-      <header class="section-intro"><small>SYSTEM</small><h1>Quiet when healthy. Precise when needed.</h1><p>Diagnostyka nie zajmuje miejsca w doświadczeniu LIVE.</p></header>
-      <div class="system-grid"><article class="surface"><h2>Providers</h2><div id="providers" class="provider-list"></div></article><article class="surface"><h2>Performance</h2><div id="performance" class="performance-grid"></div></article><article class="surface diagnostics-card"><h2>Diagnostics</h2><div id="diagnostics">No active errors.</div></article><article class="surface"><h2>Latency</h2><div id="latency" class="performance-grid"></div></article></div>
-    </section>
-
-    <section id="historyView" class="view lab-view">
-      <header class="section-intro"><small>HISTORY</small><h1>Co wydarzyło się w tej sesji.</h1><p>Czytelny zapis interakcji bez debugowego szumu.</p></header>
-      <div id="historyTimeline" class="surface history-timeline"><p class="empty-state">Historia pojawi się po pierwszej interakcji.</p></div>
+    <section id="systemView" class="view system-view">
+      <header class="section-intro"><small>SYSTEM</small><h1>Cicho, gdy działa. Precyzyjnie, gdy trzeba.</h1><p>Tryb produktu pozostaje prosty; szczegóły techniczne są tutaj.</p></header>
+      <div class="compute-mode"><div><small>COMPUTE MODE</small><h2>Gdzie VALE myśli</h2></div><div id="computeModes" class="segmented"><button data-mode="LOCAL">LOCAL</button><button data-mode="HYBRID">HYBRID</button><button data-mode="QUALITY">QUALITY</button></div><p id="computeModeNote">HYBRID łączy prywatność lokalnych modułów z jakością wybranych usług.</p></div>
+      <div class="system-grid">
+        <article><h2>Moduły</h2><div id="providers" class="provider-list"></div></article>
+        <article><h2>Płynność</h2><div id="performance" class="performance-grid"></div></article>
+        <article><h2>Opóźnienia</h2><div id="latency" class="performance-grid"></div></article>
+        <article><h2>Diagnostyka</h2><div id="diagnostics">Brak aktywnych błędów.</div></article>
+        <article><h2>Pamięć</h2><p><b id="memoryCount">0</b> elementów użytych w ostatniej turze · <span id="familiarity">nowa relacja</span></p></article>
+        <article><h2>Historia sesji</h2><div id="historyTimeline" class="history-timeline"><p>Historia pojawi się po pierwszej interakcji.</p></div></article>
+      </div>
     </section>
   </main>
 
-  <div id="simulationOverlay" class="simulation-overlay" aria-hidden="true">
-    <div class="sim-top"><div class="identity compact"><span class="identity-orbit"><i></i></span><span><strong>VALE</strong><small>SIMULATION</small></span></div><button id="exitSimulation" class="action-button">EXIT · ESC</button></div>
-    <div id="simulationStage" class="simulation-stage"></div>
-    <div class="sim-status"><i></i><span id="simStatus">OBSERVING</span></div>
-  </div>
-  <div id="faceOverlay" class="face-overlay" aria-hidden="true"><div id="fullFace" class="full-face-host"></div><button id="exitFace" class="face-exit">EXIT · ESC</button></div>
+  <div id="simulationOverlay" class="simulation-overlay" aria-hidden="true"><div class="overlay-top"><div class="identity"><span class="vale-mark"></span><span><strong>VALE</strong><small>FULL MODEL</small></span></div><button id="exitSimulation" class="plain-button">WYJDŹ · ESC</button></div><div id="simulationStage" class="simulation-stage"></div><div class="sim-status"><i></i><span id="simStatus">OBSERVE</span></div></div>
+  <div id="faceOverlay" class="face-overlay" aria-hidden="true"><div class="display-profile"><span>DFR1262</span><b>2400 × 1080</b></div><div id="fullFace" class="full-face-host"></div><button id="exitFace" class="face-exit">WYJDŹ · ESC</button></div>
   <div id="toast" class="toast"></div>
   <script src="/app.js"></script>
 </body>

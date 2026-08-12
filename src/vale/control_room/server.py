@@ -41,6 +41,9 @@ class ControlRoomHandler(BaseHTTPRequestHandler):
         if path == "/api/profile":
             self._json(asdict(self.server.runtime.profile()))
             return
+        if path == "/api/compute-mode":
+            self._json({"mode": self.server.runtime.compute_mode().value})
+            return
         if path == "/api/events":
             self._events()
             return
@@ -89,8 +92,16 @@ class ControlRoomHandler(BaseHTTPRequestHandler):
                     float(body.get("fps", 0.0)),
                     float(body.get("render_ms", 0.0)),
                     float(body.get("renders_hz", 0.0)),
+                    float(body.get("frame_variance_ms2", 0.0)),
+                    int(body.get("dropped_frames", 0)),
+                    float(body.get("pose_error_deg", 0.0)),
+                    bool(body.get("pose_stable", True)),
                 )
                 self._json({"accepted": True})
+                return
+            if path == "/api/compute-mode":
+                selected = self.server.runtime.set_compute_mode(str(body.get("mode", "")))
+                self._json({"mode": selected.value})
                 return
             if path == "/api/profile/reset":
                 self._json(asdict(self.server.runtime.reset_profile()))
