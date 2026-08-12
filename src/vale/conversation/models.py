@@ -287,6 +287,7 @@ class ConversationSnapshot:
     state: ConversationState = ConversationState.IDLE
     user_text: str = ""
     response: CognitiveResponse | None = None
+    streaming_text: str = ""
     context_summary: str = ""
     model_health: ProviderHealth = field(
         default_factory=lambda: ProviderHealth(False, "missing", "not initialized")
@@ -294,6 +295,7 @@ class ConversationSnapshot:
     llm_metrics: LanguageModelMetrics = field(default_factory=LanguageModelMetrics)
     stt_status: str = "MISSING"
     tts_status: str = "MISSING"
+    microphone_active: bool = False
     memory_mode: str = "ON"
     stt_latency_ms: float = 0.0
     tts_latency_ms: float = 0.0

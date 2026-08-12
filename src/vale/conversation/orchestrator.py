@@ -14,7 +14,7 @@ from vale.conversation.models import (
     ResponseType,
     SemanticReaction,
 )
-from vale.conversation.providers import LanguageModelProvider
+from vale.conversation.providers import LanguageModelProvider, TokenCallback
 from vale.conversation.response_policy import CognitiveResponsePolicy
 from vale.memory.models import ObjectLastSeen
 from vale.memory.store import ConversationMemoryStore
@@ -32,6 +32,7 @@ class ConversationOrchestrator:
         context_assembler: ContextAssembler | None = None,
         response_policy: CognitiveResponsePolicy | None = None,
         maximum_turns: int = 12,
+        fast_text_mode: bool = False,
     ) -> None:
         self.provider = provider
         self.memory_store = memory_store
@@ -42,8 +43,14 @@ class ConversationOrchestrator:
         self.last_context: AssembledContext | None = None
         self.last_memory_retrieved_count = 0
         self.last_memory_written_count = 0
+        self.fast_text_mode = fast_text_mode
 
-    def process(self, user_text: str, packet: ConversationContextPacket) -> CognitiveResponse:
+    def process(
+        self,
+        user_text: str,
+        packet: ConversationContextPacket,
+        on_token: TokenCallback | None = None,
+    ) -> CognitiveResponse:
         cleaned = user_text.strip()
         if not cleaned:
             return CognitiveResponse.safe_error("Wpisz pytanie, żebym mógł odpowiedzieć.")
@@ -87,21 +94,40 @@ class ConversationOrchestrator:
         )
         last_seen = self._last_seen_for_question(cleaned)
         self.last_memory_retrieved_count = len(memories) + int(last_seen is not None)
-        context = self.context_assembler.assemble(
-            packet,
-            cleaned,
-            tuple(self.dialogue),
-            memories,
-            last_seen,
+        assemble = (
+            self.context_assembler.assemble_fast
+            if self.fast_text_mode
+            else self.context_assembler.assemble
         )
+        context = assemble(packet, cleaned, tuple(self.dialogue), memories, last_seen)
         self.last_context = context
         try:
-            raw = self.provider.generate_structured(
-                context.system_prompt,
-                context.user_prompt,
-                CognitiveResponse.json_schema(),
-            )
-            response = CognitiveResponse.from_mapping(raw)
+            if self.fast_text_mode:
+                generated = self.provider.generate(
+                    context.system_prompt,
+                    context.user_prompt,
+                    on_token,
+                )
+                speech = self._clean_plain_response(generated)
+                if not speech:
+                    raise ValueError("empty language model response")
+                response = CognitiveResponse(
+                    speech,
+                    ResponseType.ANSWER,
+                    SemanticReaction.NEUTRAL,
+                    0.0,
+                    GazeIntent.USER_FACE,
+                    None,
+                    (),
+                    0.75,
+                )
+            else:
+                raw = self.provider.generate_structured(
+                    context.system_prompt,
+                    context.user_prompt,
+                    CognitiveResponse.json_schema(),
+                )
+                response = CognitiveResponse.from_mapping(raw)
             response = self.response_policy.validate(
                 response,
                 packet,
@@ -118,6 +144,13 @@ class ConversationOrchestrator:
             )
         self._append_dialogue(cleaned, response.speech_text, timestamp)
         return response
+
+    @staticmethod
+    def _clean_plain_response(text: str) -> str:
+        cleaned = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL | re.IGNORECASE)
+        cleaned = cleaned.replace("<|im_end|>", "").strip()
+        cleaned = re.sub(r"^(VALE|Asystent)\s*:\s*", "", cleaned, flags=re.IGNORECASE)
+        return cleaned.strip().strip('"')[:600]
 
     def cancel(self) -> None:
         self.provider.cancel()

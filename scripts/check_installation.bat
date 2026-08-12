@@ -27,7 +27,7 @@ if not exist ".venv\Scripts\vale-camera-select.exe" goto :error
 echo Pliki uruchomieniowe sa gotowe.
 
 echo.
-echo [3/4] Sprawdzam lokalna rozmowe 0.7...
+echo [3/4] Sprawdzam lokalna rozmowe i Control Room 0.8...
 ".venv\Scripts\python.exe" tools\verify_conversation_ai.py
 if errorlevel 1 goto :error
 

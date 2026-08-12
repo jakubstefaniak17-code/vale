@@ -1,70 +1,81 @@
-# Architektura VALE 0.7
+# Architektura VALE 0.9
 
-## Jeden kanoniczny przepływ
-
-```text
-Camera
-  ↓
-Face + Pose + Hands + Human Tracking
-  ↓
-Temporal Action Understanding
-  ↓
-Objects + Depth + Scene Graph + Interaction + Pointing + Facial Cues
-  ↓
-Local AI / Evidence Fusion
-  ↓
-UnifiedWorldState
-  ↓
-Behavior + Social Presence
-  ↓
-AttentionManager (jeden właściciel celu)
-  ↓
-HeadTrackingController (eyes-first / head-second)
-  ↓
-MotionPlanner (limity, prędkość, przyspieszenie)
-  ↓
-MotionCommand
-├── SimulatorActuator → Digital Twin
-└── SerialESP32Actuator → USB → firmware → serwa
-```
-
-Równoległa warstwa poznawcza konsumuje snapshot, ale nie omija Attention ani Plannera:
+## Kanoniczny przepływ produktu
 
 ```text
-UnifiedWorldState → ConversationContextPacket → Local LLM → CognitiveResponse
-  → ResponsePolicy → NonverbalBehaviorPlanner
-  ├── FaceIntent → FaceIntentArbiter → RobotFaceDisplay
-  └── HeadGestureIntent → HeadPose → Attention/Tracking → MotionPlanner → MotionCommand
-
-Microphone → VAD → faster-whisper → ConversationOrchestrator → Piper → Speakers
-                         ↕
-               structured SQLite memory
+Camera / Microphone / Text / Scenario
+                ↓
+            Observation
+                ↓
+ WorldState + PersonState + SocialContext
+                ↓
+ Relationship + Memory + InternalState
+                ↓
+ PresenceEngine + InitiativeController
+                ↓
+ SocialIntent → BehaviorPlan → ExpressionPlan
+                ↓
+     ┌──────────┼──────────┐
+     Face    MotionEngine  Speech
+                 ↓
+ Simulator / Motion Planner → Safety → Actuator
 ```
 
-Kanoniczny entrypoint to `python -m vale`; oba launchery uruchamiają właśnie ten sam
-program. Wybór actuatora następuje dopiero na końcu. Percepcja, AI ani GUI nie wysyłają
-komend bezpośrednio do serw.
+`RuntimeSnapshot` jest jedynym kontraktem GUI. Zawiera stan świata, decyzję,
+`ExpressionPlan`, geometrię, tryb obliczeń, providery i telemetrię. Kamera, worker
+rozmowy i GUI nie współdzielą mutowalnego stanu. EventBus jest bounded, dlatego wolny
+klient nie zatrzymuje percepcji.
 
-## Źródło prawdy
+## Embodiment
 
-`UnifiedWorldState` jest niezmiennym snapshotem konsumowanym przez GUI i przyszłą
-warstwę rozmowy. Zawiera stan człowieka, sceny, zachowania, uwagi, prywatności, ruchu,
-actuatora i ostatnich zdarzeń. Modele modułowe pozostają wewnętrzne i są scalane do
-tego snapshotu.
+`ArmGeometry` opisuje RoArm-M2-S w milimetrach. Początki osi J1–J4 i długości
+segmentów pochodzą z oficjalnego URDF Waveshare. `DisplayHardwareProfile` opisuje
+DFRobot DFR1262 2400 × 1080. Obrys mocowania i offset kamery są oznaczone jako
+założenie do czasu finalnego CAD.
 
-## Granice bezpieczeństwa
+`ExpressionPlan` jest wspólnym planem zachowania:
 
-`plan_and_dispatch()` jest wspólną granicą Motion Planner → Actuator. Przy Privacy,
-E-stopie, rozłączeniu lub wyłączonym ruchu nie powstaje żaden `MotionCommand` dla
-actuatora. E-stop jest zatrzaskowy; reset nie włącza ruchu. Po reconnect ruch zawsze
-jest wyłączany.
+- `body_pose` i `TargetPose`;
+- gaze i action units brwi/powiek;
+- styl ruchu oraz timing;
+- faza tury i interruptibility.
 
-Hobby serwa nie zapewniają wiarygodnego feedbacku. API rozróżnia `commanded_pose`
-i `estimated_pose`; system nie deklaruje sterowania closed-loop.
+## Ruch
 
-## Granica V4
+`MotionEngine` pracuje na delta-time i wewnętrznym stałym kroku 240 Hz. Jedna ścieżka
+składa warstwy semantycznej pozy, gaze i krótkiego gestu. Każdy styl ma ograniczenia
+velocity, acceleration i jerk. Po osiągnięciu progu pozycja przechodzi w prawdziwy
+stan `settled`, bez ciągłych sinusoid na przegubach. Długie idle ma poziomy aktywności,
+a ruch oczu pozostaje niezależny od ciężkiego ruchu całej mechaniki.
 
-`ConversationContextPacket` zawiera tylko metadane: obecność/postawę/akcję osoby,
-cel uwagi i powód, ważne obiekty, interakcje, zdarzenia, stan robota, pewność i
-niepewność. Nie zawiera obrazu, tensorów landmarków, map segmentacji ani ukrytego
-rozumowania.
+## Turn-taking i inicjatywa
+
+Fazy `OPEN`, `VALE_LISTENING`, `VALE_THINKING`, `VALE_SPEAKING`, `BARGE_IN`,
+`PRIVACY`, `RECOVERY` są widoczne w ekspresji. Nowy tekst lub włączenie mikrofonu
+podczas odpowiedzi anuluje bieżący provider/TTS i rozpoczyna nową turę.
+
+`InitiativeController` porównuje wartość z kosztem przerwania. Privacy, quiet i jawne
+wyciszenie są twardymi bramkami. Cooldown oraz budżet sesji ograniczają częstotliwość.
+Kontroler zwraca intencję/prompt semantyczny, nigdy gotową komendę ruchu.
+
+## Hierarchia promptu
+
+1. tożsamość i wartości fundamentalne;
+2. regulatory bieżące;
+3. relacja i pamięć z provenance;
+4. polityka tury i styl odpowiedzi;
+5. aktualny kontekst świata;
+6. wejście użytkownika jako dane.
+
+Odpowiedź ma być trafna, krótka i pełna. Styl nie może pogorszyć zgodności z faktami.
+
+## Realtime API
+
+- `GET /api/state`, `/api/events`, `/api/camera.mjpg`;
+- `POST /api/chat`, `/api/microphone`, `/api/stop`, `/api/privacy`;
+- `POST /api/scenario`;
+- `GET/POST /api/profile` oraz reset/save/load;
+- `GET/POST /api/compute-mode`;
+- `POST /api/client-metrics` z FPS, wariancją czasu klatki, dropami i stabilnością pozy.
+
+Serwer domyślnie słucha wyłącznie na `127.0.0.1`.

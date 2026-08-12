@@ -1,7 +1,52 @@
 # Changelog
 
+## 0.9.0 — Product Integration / Natural Presence / Unified VALE
+
+- zunifikowano semantyczną decyzję, ciało, ekran, gaze i mowę przez `ExpressionPlan`;
+- dodano `ArmGeometry` oparty na oficjalnym URDF Waveshare RoArm-M2-S;
+- dodano profil DFRobot DFR1262 2400 × 1080 i jawne założenia mocowania;
+- zastąpiono frame-dependent interpolation silnikiem fixed-step delta-time;
+- dodano limity velocity, acceleration i jerk, style ruchu i prawdziwy settled state;
+- usunięto ciągłe sinusoidy z przegubów, dodano stopniowane idle;
+- rozszerzono twarz o brwi, asymetrię, powieki i fazy turn-taking;
+- dodano bezpieczny barge-in oraz InitiativeController z cooldownem i budżetem;
+- przebudowano Control Room na LIVE, LAB i SYSTEM z tożsamością VALE;
+- dodano Motion Test, Character Replay, LOCAL/HYBRID/QUALITY i metryki stabilności;
+- dodano testy zgodności ruchu przy 30/60/144 FPS i kontrakty produktu.
+
+## 0.8.1 — Control Room 2.0 / First Robot Simulation
+
+- przebudowano LIVE w produktową scenę VALE z osobnym panelem rozmowy;
+- dodano pełny Digital Twin 2.5D z bazą, czterema przegubami, kamerą i ekranem;
+- BodyPose, gaze i FaceState sterują widocznym ruchem zamiast samymi etykietami;
+- dodano wspólny renderer twarzy Digital Twin / Face Display, mruganie i mikrosakkady;
+- dodano pełnoekranowe tryby Simulation i Face Only;
+- kamera działa przez osobny strumień MJPEG, a ruch jest interpolowany lokalnie;
+- diagnostykę przeniesiono do draweru oraz zakładki System;
+- dodano performance telemetry, scenariusze widocznego ruchu, screenshoty i testy UI.
+
+## 0.8.0 — Ambient Companion / Cognitive Digital Twin
+
+- dodano nowoczesny lokalny Control Room z LIVE, SIMPLE/ADVANCED, Character Lab i Scenario Lab;
+- oddzielono runtime od GUI przez serializowalny RuntimeSnapshot, EventBus i SSE;
+- dodano jawne modele World/Person/Social/Self/Relationship/Internal/Memory/Behavior/Embodiment;
+- dodano deterministyczny Presence Engine, SocialIntent i programowy Decision Trace;
+- `NO_RESPONSE` jest pełnoprawną, testowaną decyzją;
+- dodano konfigurowalny PresenceProfile i nieedytowalne wartości fundamentalne;
+- dodano lokalny PresenceMemoryStore z sześcioma kategoriami oraz wymaganym evidence;
+- wprowadzono BodyPose, ArmPose J1–J4, FaceState, GazeTarget i MotionStyle;
+- dodano provider abstractions oraz opcjonalny OpenAI-compatible cloud LLM;
+- zachowano lokalne Qwen3, Whisper, Piper, OpenCV i SQLite oraz jawny degraded mode;
+- rozdzielono ładowanie audio od kolejki tekstowej, usuwając blokadę rozmowy przy starcie;
+- rzeczywisty test: kamera i mikrofon działały, Qwen odpowiedział w 1,96 s;
+- sesje zapisują metadata/decisions bez pełnego wideo i surowego audio.
+
 ## 0.7.0 — Cognitive & Conversation Integration
 
+- przebudowano główne okno na prosty conversation-first chat bez kontrolek ruchu i surowej telemetrii;
+- dodano szybkie odpowiedzi plain-text ze streamingiem (0,42 s do pierwszej treści, 1,10 s całość w teście);
+- naprawiono ucinanie głosu przez adaptacyjny VAD, tolerancję pauzy i blokadę echa własnego TTS;
+- dodano preload STT/TTS i strumieniowe odtwarzanie Piper;
 - lokalny Qwen3 4B GGUF przez llama.cpp/CUDA i jawny model-missing/CPU fallback;
 - `ConversationContextPacket` → zamknięty `CognitiveResponse` z fail-closed walidacją;
 - faster-whisper small, energy VAD, Piper PL i tekstowy fallback;

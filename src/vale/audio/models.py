@@ -26,6 +26,7 @@ class AudioProviderMetrics:
     audio_seconds: float = 0.0
     real_time_factor: float = 0.0
     error: str | None = None
+    time_to_first_audio_ms: float = 0.0
 
 
 @dataclass(frozen=True, slots=True)

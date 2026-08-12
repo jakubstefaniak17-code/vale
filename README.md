@@ -1,78 +1,108 @@
-# VALE 0.7 — Cognitive Conversation & Embodied Motion
+# VALE 0.9 — Unified Presence
 
-VALE jest lokalnym mózgiem percepcyjno-ruchowym robota biurkowego. Jedna aplikacja
-łączy kamerę, rozpoznawanie człowieka i sceny, model świata, uwagę społeczną,
-bezpieczne planowanie ruchu, lokalną rozmowę po polsku oraz wymienny Digital Twin lub ESP32.
+VALE 0.9 jest jednym lokalnym produktem łączącym rozmowę, percepcję, osobowość,
+pamięć, inicjatywę i cyfrowe ciało przyszłego robota. Główny ekran składa się z dwóch
+rzeczy: żywego modelu VALE oraz rozmowy. Laboratoria ruchu, charakteru i diagnostyka
+są dostępne osobno i używają dokładnie tego samego runtime.
 
-## Quick start — Windows
+## Uruchomienie na Windows
 
-1. Uruchom dwuklikiem `1_SETUP_VALE.bat` i wybierz instalację zalecaną. Pobierze ona
-   lokalny Qwen3, polski STT, polski głos i biblioteki CUDA (około 8 GB na dysku).
-2. Uruchom dwuklikiem `2_START_VALE.bat`.
+1. Przy pierwszym użyciu uruchom `1_SETUP_VALE.bat`.
+2. Uruchom `2_START_VALE.bat`.
+3. Otworzy się `http://127.0.0.1:8765`.
 
-Gotowe. Nie potrzebujesz PowerShella ani ręcznego wpisywania poleceń. Zwykły start
-zawsze używa bezpiecznego symulatora Digital Twin.
+`3_START_VALE_HARDWARE.bat` jest wyłącznie narzędziem stanowiskowym po wykonaniu
+kalibracji i nie jest potrzebny do zwykłego uruchomienia produktu.
 
-Trzeci przycisk, `3_START_VALE_HARDWARE.bat`, jest wyłącznie dla przygotowanego ESP32
-i dwóch nieobciążonych serw. Najpierw wykonuje preflight, używa wąskiego profilu
-`SAFE_BENCH_TEST`, a ruch włącza dopiero po wpisaniu `ENABLE MOTION`.
+Nie trzeba otwierać PowerShella. Jeżeli przeglądarka nie otworzy się automatycznie,
+wpisz powyższy adres w Chrome, Edge lub przeglądarce Codex.
 
-## Co działa po jednym starcie
+## Co jest nowe w 0.9
 
-- kamera USB, twarz, pose, dłonie i śledzenie osoby;
-- lokalna rozmowa tekstowa i głosowa po polsku, bez API key i bez chmury;
-- strukturalny kontekst sceny, pamięć za zgodą i jawne poziomy niepewności;
-- semantyczne reakcje twarzy, brwi, oczu, spojrzenia i małe gesty głowy;
-- temporalne akcje i gesty, w tym machanie i wskazywanie;
-- wykrywanie oraz stabilne ID obiektów, względna głębia i strefy;
-- Scene Graph, interakcje człowiek–obiekt, pointing i facial cues;
-- Depth Anything, jeśli jest zainstalowany, albo jawny fallback;
-- Grounding DINO i SmolVLM jako lokalne modele zdarzeniowe;
-- Evidence Fusion, Unified World State i Social Presence;
-- jeden Attention Manager, eyes-first/head-second i komfortowe look-away;
-- jeden Motion Planner z deadzone, wygładzaniem, limitami prędkości, przyspieszenia
-  i zakresów mechanicznych;
-- dokładnie ten sam końcowy `MotionCommand` dla Digital Twin lub ESP32;
-- Privacy oraz zatrzaskowy E-stop z oddzielnym resetem i włączeniem ruchu;
-- `ConversationContextPacket` bez surowego obrazu jako jedyne wejście sceny do LLM.
+- jeden `ExpressionPlan` koordynuje ciało, wzrok, brwi, powieki, mowę i fazę tury;
+- jeden silnik delta-time składa pozę semantyczną, gaze i ograniczone gesty;
+- ruch ma limity prędkości, przyspieszenia i jerk oraz zachowuje się tak samo przy
+  30, 60 i 144 FPS;
+- Digital Twin używa hierarchii J1–J4 oraz wymiarów z oficjalnego URDF RoArm-M2-S;
+- ekran ma profil DFRobot DFR1262, 2400 × 1080; mocowanie i offset kamery są jawnie
+  opisanymi założeniami VALE do czasu finalnego CAD;
+- Face v2 ma brwi, asymetrię, powieki, gaze, mruganie i stany turn-taking;
+- inicjatywa jest ograniczona przez wartość, koszt przerwania, cooldown, budżet,
+  prywatność, tryb cichy i zajętość użytkownika;
+- wpisanie lub rozpoczęcie słuchania w trakcie odpowiedzi działa jako barge-in;
+- Control Room ma własną tożsamość VALE, trzy główne widoki i czytelność od 11 px;
+- LAB zawiera sekwencje ruchu, scenariusze, nagrywanie/odtwarzanie zachowania i
+  regulatory charakteru;
+- SYSTEM udostępnia tryby `LOCAL`, `HYBRID`, `QUALITY`, opóźnienia i metryki ruchu.
 
-## Sterowanie w aplikacji
+## Jedna architektura
 
-- `C` / Enter — wpisz i wyślij wiadomość;
-- `L` — mikrofon on/off; `Esc` zatrzymuje aktywną odpowiedź;
-- `Q` — zakończ;
-- `E` — zatrzaśnij E-stop;
-- `X` — zresetuj E-stop, ale pozostaw ruch wyłączony;
-- `M` — jawnie włącz ruch po resecie;
-- `P` — Privacy: zatrzymaj percepcję i ruch oraz wyczyść bufory;
-- `O` — osobna prywatność kamery; `K` — pamięć on/off;
-- `1`–`9` — warstwy diagnostyczne sceny.
+```text
+Camera / microphone / text / scenario
+                 ↓
+  World + relationship + memory + state
+                 ↓
+     SocialIntent / InitiativeController
+                 ↓
+            BehaviorPlan
+                 ↓
+           ExpressionPlan
+        ↙          ↓           ↘
+      face    unified motion   speech
+                    ↓
+     simulator or safety-gated hardware
+```
 
-## Pierwsze uruchomienie sprzętu
+LLM wybiera treść i reakcję semantyczną. Nie generuje bezpośrednio kątów serw ani
+`MotionCommand`. Ruch fizyczny nadal musi przejść przez planner, limity, E-stop i
+actuator.
 
-1. Nie montuj ciężkiej głowy. Użyj dwóch nieobciążonych serw, osobnego poprawnego
-   zasilania 5 V i wspólnej masy z ESP32.
-2. Wgraj firmware z `firmware/esp32`.
-3. Uruchom `tools/windows/SERVO_CALIBRATION.bat` i wykonuj tylko kroki ±1°.
-4. Sprawdź zapisany `config/hardware_calibrated.yaml`.
-5. Uruchom `3_START_VALE_HARDWARE.bat`.
-6. Miej dostępny fizyczny wyłącznik zasilania serw.
+## Tryby obliczeń
 
-Nie zasilaj serw z niewłaściwego pinu USB/ESP32. Szczegóły, okablowanie, watchdog,
-E-stop i test odłączenia USB opisuje [HARDWARE.md](HARDWARE.md).
+- `LOCAL` — prywatność i modele dostępne na tym komputerze;
+- `HYBRID` — lokalna percepcja/audio/pamięć oraz opcjonalny zdalny LLM;
+- `QUALITY` — preferencja najlepszego skonfigurowanego modelu rozmowy.
 
-## Stan wydania
+Tryb nie omija zgody, prywatności ani bezpiecznych fallbacków. Bez modeli aplikacja
+uruchamia się w trybie ograniczonym, a rozmowa tekstowa i Digital Twin pozostają
+dostępne. Zmiana trybu zapisuje lokalną preferencję w `data/compute_mode.txt`; wybór
+providera jest stosowany przy kolejnym uruchomieniu, żeby nie przerywać aktywnej
+rozmowy ani przeładowywać modelu w tle.
 
-Software, mock transportu i firmware są weryfikowane automatycznie bez kamery, GPU
-i ESP32. Akceptacja fizycznego mechanizmu pozostaje osobnym testem stanowiskowym:
-`PHYSICAL ACCEPTANCE PENDING` do czasu wykonania kalibracji na realnych serwach.
+## Ważne ograniczenie sprzętowe
 
-Rozmowa 0.7.0 jest programowo gotowa i zweryfikowana na RTX 4050. Mediana odpowiedzi
-Qwen3 4B wynosi około 10 s; GUI i tracking pozostają w tym czasie aktywne. Fizyczna
-akceptacja serw nadal jest osobnym testem stanowiskowym.
+VALE 0.9 jest zaawansowanym Digital Twin i runtime produktu, ale nie jest jeszcze
+gotowym sterownikiem fizycznego RoArm-M2-S z ekranem. Geometria została urealniona,
+jednak mocowanie ekranu, masa, bezwładność, zasilanie, kolizje, końcowe limity i
+kalibracja prawdziwych osi wymagają CAD oraz testów stanowiskowych. Samo podłączenie
+mechaniki nie może automatycznie włączyć ruchu.
 
-Dokumenty: [ARCHITECTURE.md](ARCHITECTURE.md), [HARDWARE.md](HARDWARE.md),
-[docs/FEATURE_MATRIX.md](docs/FEATURE_MATRIX.md) oraz [docs/PROTOCOL.md](docs/PROTOCOL.md).
-Rozmowa: [docs/CONVERSATION.md](docs/CONVERSATION.md), benchmark:
-[docs/CONVERSATION_BENCHMARK.md](docs/CONVERSATION_BENCHMARK.md), akceptacja:
-[docs/CONVERSATION_ACCEPTANCE.md](docs/CONVERSATION_ACCEPTANCE.md).
+## Prywatność i bezpieczeństwo
+
+- tryb prywatności zatrzymuje mikrofon i usuwa kontekst wizualny;
+- nie są zapisywane pełne wideo ani surowe audio;
+- pamięć `SELF_HISTORY` wymaga dowodu prawdziwego zdarzenia;
+- inicjatywa nie może ominąć privacy/quiet/suppression;
+- połączenie sprzętowe jest fail-closed i wymaga jawnego `ENABLE MOTION`;
+- model językowy nigdy nie jest źródłem bezpośredniej komendy serwa.
+
+## Uruchamianie techniczne
+
+```text
+python -m vale
+python -m vale.app.control_room --no-browser
+pytest
+ruff check .
+mypy src/vale
+vale-self-test
+```
+
+## Dokumenty
+
+- [ARCHITECTURE.md](ARCHITECTURE.md)
+- [docs/PRODUCT_INTEGRATION_V090.md](docs/PRODUCT_INTEGRATION_V090.md)
+- [docs/V0_9_ACCEPTANCE.md](docs/V0_9_ACCEPTANCE.md)
+- [docs/CONTROL_ROOM.md](docs/CONTROL_ROOM.md)
+- [HARDWARE.md](HARDWARE.md)
+- [DECISIONS.md](DECISIONS.md)
+- [CHANGELOG.md](CHANGELOG.md)

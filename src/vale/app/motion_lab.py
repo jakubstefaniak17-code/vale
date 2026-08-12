@@ -341,6 +341,7 @@ class MotionLab:
                 config.conversation.context_tokens,
                 config.conversation.gpu_layers,
                 config.conversation.maximum_response_tokens,
+                config.conversation.temperature,
             )
             if config.conversation.enabled
             and model_path.is_file()
@@ -377,16 +378,29 @@ class MotionLab:
             else None
         )
         memory_policy = MemoryPolicy(memory_store, config.conversation.memory_enabled)
-        orchestrator = ConversationOrchestrator(llm_provider, memory_store, memory_policy)
+        orchestrator = ConversationOrchestrator(
+            llm_provider,
+            memory_store,
+            memory_policy,
+            fast_text_mode=config.conversation.fast_text_mode,
+        )
+        microphone_block_seconds = 0.05
         self.conversation = ConversationRuntime(
             orchestrator,
             NonverbalBehaviorPlanner(),
             tts,
             stt,
             microphone,
-            EnergyVoiceActivityDetector(config.conversation.vad_threshold_rms),
+            EnergyVoiceActivityDetector(
+                config.conversation.vad_threshold_rms,
+                end_blocks=max(
+                    10,
+                    round(config.conversation.vad_silence_seconds / microphone_block_seconds),
+                ),
+            ),
             self.gpu_arbiter,
             config.conversation.llm_vram_reserve_mb,
+            config.conversation.minimum_utterance_seconds,
         )
         self.twin = MotionVisualizer(config.motion, width=540, height=500)
         self.window = MotionLabWindow(config.motion)

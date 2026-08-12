@@ -1,5 +1,41 @@
 # Zadania
 
+## VALE 0.9 — Product Integration / Unified Presence
+
+- [x] analiza v0.8.1 i jedna gałąź integracyjna;
+- [x] ArmGeometry z oficjalnego URDF i jawne aproksymacje VALE;
+- [x] MotionState, TargetPose, MotionTrajectory, MotionLayer i style;
+- [x] delta-time, fixed-step, velocity/acceleration/jerk limits;
+- [x] wspólny ExpressionPlan, brwi, powieki, gaze i turn phase;
+- [x] barge-in tekst/mikrofon i interruptible response;
+- [x] InitiativeController z cost/value, privacy, quiet, cooldown i budget;
+- [x] prompt hierarchy oraz naturalny krótki polski;
+- [x] LIVE/LAB/SYSTEM, Motion Test, Character Replay, compute modes;
+- [x] DFR1262 2400 × 1080 i responsywna typografia od 11 px;
+- [x] testy automatyczne i dokumentacja acceptance;
+- [ ] finalny CAD i fizyczna kalibracja kompletnego RoArm-M2-S;
+- [ ] manualna sesja głosowa i akceptacja mechaniki.
+
+## VALE 0.8 — Ambient Companion / Control Room
+
+- [x] wspólne serializowalne modele stanu;
+- [x] bounded EventBus i realtime SSE;
+- [x] tekst, mikrofon, lokalny LLM, STT i TTS w jednym runtime;
+- [x] SocialContext, regulatory InternalState i jawny SocialIntent;
+- [x] Personality Policy rozdzielona od stanu i pamięci;
+- [x] Observer/Decision Trace bez chain-of-thought;
+- [x] lokalna pamięć presence z provenance i polityką SELF_HISTORY;
+- [x] BodyPose, ArmPose, FaceState, GazeTarget i Digital Twin;
+- [x] Control Room LIVE oraz SIMPLE/ADVANCED;
+- [x] Character Lab z live update/reset/save/load;
+- [x] Scenario Lab przez ten sam Behavior Engine;
+- [x] degraded mode, status providerów i opóźnienia etapów;
+- [x] test rzeczywistej kamery, mikrofonu i rozmowy na lokalnym Qwen;
+- [ ] pełne IK oraz fizyczny RoArm-M2-S actuator;
+- [ ] dziesięcioturowy acceptance głosowy w docelowym pokoju;
+- [ ] test cloud provider po świadomym skonfigurowaniu klucza;
+- [ ] scalenie v0.8 po zielonym CI.
+
 ## VALE 0.7 — Cognitive & Conversation Integration
 
 - [x] rozpocząć gałąź 0.7 po scaleniu 0.6 do main;

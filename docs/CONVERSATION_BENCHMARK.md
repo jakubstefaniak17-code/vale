@@ -25,6 +25,21 @@ potwierdzenia osiągnięcia). Pełny tekst każdej odpowiedzi jest w surowym JSO
 Decyzja: **Qwen3-4B-Q4_K_M**. Ma wyższą jakość i kompletność przy podobnej medianie.
 Model 1.7B pozostaje diagnostyczny i nie jest wybierany przez konfigurację produkcyjną.
 
+## Conversation-first latency
+
+Po uproszczeniu zwykłej rozmowy model nie generuje pełnego JSON-u reakcji. Na tym samym
+Qwen3 4B i RTX 4050 test `tools/benchmark_fast_chat.py` uzyskał:
+
+- 214 prompt tokens;
+- 32 generated tokens;
+- pierwsza widoczna treść: 0,42 s;
+- pełna odpowiedź: 1,10 s;
+- 29,06 tokena/s;
+- około 4,36 GB VRAM.
+
+Model jest ładowany w tle przy starcie aplikacji. Zimne ładowanie w tym pomiarze trwało
+9,51 s, ale nie jest powtarzane przy każdej turze.
+
 STT `faster-whisper-small` załadowano na CPU/int8. Piper `pl_PL-gosia-medium` wygenerował
 dwa fragmenty audio 22050 Hz w RAM. WER i odsłuchowy MOS wymagają nagrań/oceny człowieka
 i są jawnie wpisane do acceptance checklist.

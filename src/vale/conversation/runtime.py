@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import time
 from collections import deque
 from dataclasses import replace
@@ -44,6 +45,7 @@ class ConversationRuntime:
         vad: EnergyVoiceActivityDetector | None = None,
         gpu_arbiter: GPUResourceArbiter | None = None,
         llm_reserve_mb: int = 3000,
+        minimum_utterance_seconds: float = 0.35,
     ) -> None:
         self.orchestrator = orchestrator
         self.nonverbal = nonverbal
@@ -53,6 +55,7 @@ class ConversationRuntime:
         self.vad = vad or EnergyVoiceActivityDetector()
         self.gpu_arbiter = gpu_arbiter
         self.llm_reserve_mb = llm_reserve_mb
+        self.minimum_utterance_seconds = minimum_utterance_seconds
         self.turns = TurnTakingController()
         self._condition = Condition()
         self._lock = RLock()
@@ -63,7 +66,9 @@ class ConversationRuntime:
         self._stop = False
         self._cancel_turn = Event()
         self._warmup = False
+        self._audio_warm_thread: Thread | None = None
         self._privacy = False
+        self._capture_enabled = False
         self._thread: Thread | None = None
         self._snapshot = ConversationSnapshot(
             model_health=orchestrator.provider.health(),
@@ -73,6 +78,7 @@ class ConversationRuntime:
         self._plan: NonverbalPlan | None = None
         self._pending_head_gesture = HeadGestureIntent.NONE
         self._pending_head_gesture_at = float("inf")
+        self._turn_generation = 0
 
     def start(self, load_model: bool = False) -> None:
         if self._thread is not None and self._thread.is_alive():
@@ -93,6 +99,12 @@ class ConversationRuntime:
         cleaned = text.strip()
         if not cleaned or self._privacy:
             return False
+        if self.snapshot().state in {
+            ConversationState.THINKING,
+            ConversationState.TRANSCRIBING,
+            ConversationState.SPEAKING,
+        }:
+            self.stop_speaking()
         self._cancel_turn.clear()
         with self._condition:
             self._pending_text.append(cleaned)
@@ -102,6 +114,11 @@ class ConversationRuntime:
     def submit_audio(self, samples: np.ndarray) -> bool:
         if samples.size == 0 or self._privacy or self.stt is None:
             return False
+        if self.snapshot().state in {
+            ConversationState.THINKING,
+            ConversationState.SPEAKING,
+        }:
+            self.stop_speaking()
         self._cancel_turn.clear()
         with self._condition:
             self._pending_audio.clear()
@@ -114,8 +131,20 @@ class ConversationRuntime:
             return ProviderHealth(False, "microphone", "audio bundle missing; text mode active")
         if self._privacy:
             return ProviderHealth(False, "microphone", "privacy active")
+        if self.snapshot().state in {
+            ConversationState.THINKING,
+            ConversationState.TRANSCRIBING,
+            ConversationState.SPEAKING,
+        }:
+            self.stop_speaking()
+            self._cancel_turn.clear()
         health = self.microphone.start(self._on_audio)
         if health.ready:
+            with self._lock:
+                self._capture_enabled = True
+                self._audio_blocks.clear()
+                self._pre_roll.clear()
+                self.vad.reset()
             self.turns.transition(
                 ConversationState.LISTENING,
                 time.monotonic(),
@@ -126,6 +155,8 @@ class ConversationRuntime:
         return health
 
     def stop_listening(self) -> None:
+        with self._lock:
+            self._capture_enabled = False
         if self.microphone is not None:
             self.microphone.stop()
         self.vad.reset()
@@ -139,6 +170,8 @@ class ConversationRuntime:
             self._set_state(ConversationState.IDLE)
 
     def stop_speaking(self) -> None:
+        with self._lock:
+            self._turn_generation += 1
         self._cancel_turn.set()
         self.tts.cancel()
         if self.stt is not None:
@@ -244,6 +277,8 @@ class ConversationRuntime:
             self._condition.notify_all()
         if self._thread is not None:
             self._thread.join(timeout=3.0)
+        if self._audio_warm_thread is not None:
+            self._audio_warm_thread.join(timeout=1.0)
         self.orchestrator.provider.unload()
         if self.stt is not None:
             self.stt.unload()
@@ -251,10 +286,10 @@ class ConversationRuntime:
         self.orchestrator.memory_store.close()
 
     def _on_audio(self, chunk: AudioChunk) -> None:
-        if self._privacy:
-            return
-        activity = self.vad.process(chunk)
         with self._lock:
+            if self._privacy or not self._capture_enabled:
+                return
+            activity = self.vad.process(chunk)
             self._pre_roll.append(chunk.samples)
             if activity.speech_started:
                 self._audio_blocks = list(self._pre_roll)
@@ -264,7 +299,12 @@ class ConversationRuntime:
                 utterance = np.concatenate(self._audio_blocks)
                 self._audio_blocks.clear()
                 self._pre_roll.clear()
-                self.submit_audio(utterance)
+                self._capture_enabled = False
+                if len(utterance) >= int(16000 * self.minimum_utterance_seconds):
+                    self.submit_audio(utterance)
+                else:
+                    self.vad.reset()
+                    self._capture_enabled = True
 
     def _work(self) -> None:
         while True:
@@ -284,6 +324,12 @@ class ConversationRuntime:
             if warmup:
                 self.orchestrator.provider.load()
                 self._set_state(ConversationState.IDLE)
+                self._audio_warm_thread = Thread(
+                    target=self._warm_audio,
+                    name="vale-audio-warmup",
+                    daemon=True,
+                )
+                self._audio_warm_thread.start()
                 continue
             if self._privacy:
                 continue
@@ -292,6 +338,7 @@ class ConversationRuntime:
                     text = self._transcribe(audio)
                     if not text:
                         self._set_state(ConversationState.LISTENING)
+                        self._resume_capture()
                         continue
                 self._respond(text)
             except Exception as exc:
@@ -299,6 +346,15 @@ class ConversationRuntime:
                     continue
                 self.turns.transition(ConversationState.ERROR, time.monotonic(), str(exc), True)
                 self._set_state(ConversationState.ERROR, error=f"{type(exc).__name__}: {exc}")
+                self._resume_capture()
+
+    def _warm_audio(self) -> None:
+        """Preload slow audio providers without delaying text conversation."""
+        if self.stt is not None:
+            self.stt.load()
+        self.tts.load()
+        if not self._privacy:
+            self._set_state(self.snapshot().state)
 
     def _transcribe(self, audio: np.ndarray) -> str:
         assert self.stt is not None
@@ -315,16 +371,40 @@ class ConversationRuntime:
     def _respond(self, text: str) -> None:
         if self._cancel_turn.is_set() or self._privacy:
             return
+        with self._lock:
+            turn_generation = self._turn_generation
         now = time.monotonic()
         self.turns.transition(ConversationState.THINKING, now, "user turn", force=True)
         if self.gpu_arbiter is not None:
             self.gpu_arbiter.set_conversation_priority(True, self.llm_reserve_mb)
-        self._set_state(ConversationState.THINKING, user_text=text)
+        self._set_state(ConversationState.THINKING, user_text=text, streaming_text="")
         try:
             with self._lock:
                 packet = self._packet
-            response = self.orchestrator.process(text, packet)
-            if self._cancel_turn.is_set() or self._privacy:
+            streamed: list[str] = []
+
+            def on_token(token: str) -> None:
+                if turn_generation != self._turn_generation or self._cancel_turn.is_set():
+                    return
+                streamed.append(token)
+                visible = re.sub(
+                    r"<think>.*?(?:</think>|$)",
+                    "",
+                    "".join(streamed),
+                    flags=re.DOTALL | re.IGNORECASE,
+                ).strip()
+                self._set_state(
+                    ConversationState.THINKING,
+                    user_text=text,
+                    streaming_text=visible,
+                )
+
+            response = self.orchestrator.process(text, packet, on_token)
+            if (
+                self._cancel_turn.is_set()
+                or self._privacy
+                or turn_generation != self._turn_generation
+            ):
                 return
             planned_at = time.monotonic()
             plan = self.nonverbal.plan(
@@ -352,9 +432,14 @@ class ConversationRuntime:
                     ConversationState.SPEAKING,
                     user_text=text,
                     response=response,
+                    streaming_text="",
                 )
                 self.tts.speak(response.speech_text)
-                if self._cancel_turn.is_set() or self._privacy:
+                if (
+                    self._cancel_turn.is_set()
+                    or self._privacy
+                    or turn_generation != self._turn_generation
+                ):
                     return
             final_state = (
                 ConversationState.LISTENING
@@ -362,16 +447,26 @@ class ConversationRuntime:
                 else ConversationState.IDLE
             )
             self.turns.transition(final_state, time.monotonic(), "turn complete", force=True)
-            self._set_state(final_state, user_text=text, response=response)
+            self._set_state(final_state, user_text=text, response=response, streaming_text="")
         finally:
             if self.gpu_arbiter is not None:
                 self.gpu_arbiter.set_conversation_priority(False)
+            self._resume_capture()
+
+    def _resume_capture(self) -> None:
+        with self._lock:
+            if self.microphone is not None and self.microphone.health().ready and not self._privacy:
+                self.vad.reset()
+                self._audio_blocks.clear()
+                self._pre_roll.clear()
+                self._capture_enabled = True
 
     def _set_state(
         self,
         state: ConversationState,
         user_text: str | None = None,
         response: object | None = None,
+        streaming_text: str | None = None,
         error: str | None = None,
     ) -> None:
         from vale.conversation.models import CognitiveResponse
@@ -386,6 +481,9 @@ class ConversationRuntime:
                 state=state,
                 user_text=previous.user_text if user_text is None else user_text,
                 response=typed_response,
+                streaming_text=(
+                    previous.streaming_text if streaming_text is None else streaming_text
+                ),
                 context_summary="" if context is None else context.debug_summary,
                 model_health=self.orchestrator.provider.health(),
                 llm_metrics=self.orchestrator.provider.metrics(),
@@ -405,6 +503,7 @@ class ConversationRuntime:
                     if self.tts.health().ready
                     else "TEXT FALLBACK"
                 ),
+                microphone_active=(self.microphone is not None and self.microphone.health().ready),
                 memory_mode=self.orchestrator.memory_policy.mode,
                 stt_latency_ms=0.0 if self.stt is None else self.stt.metrics().latency_ms,
                 tts_latency_ms=self.tts.metrics().latency_ms,

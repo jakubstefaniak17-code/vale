@@ -1,5 +1,47 @@
 # Roadmap VALE
 
+## Zrealizowane programowo — 0.9.0
+
+- [x] jeden produktowy runtime i `RuntimeSnapshot`;
+- [x] oficjalna geometria RoArm-M2-S i hierarchia J1–J4;
+- [x] profil ekranu DFR1262 2400 × 1080;
+- [x] delta-time MotionEngine z limitami velocity/acceleration/jerk;
+- [x] wspólny ExpressionPlan, brwi i fazy turn-taking;
+- [x] bezpieczny barge-in oraz ograniczona inicjatywa;
+- [x] poziomy idle bez ciągłego ruchu przegubów;
+- [x] Motion Test, Character Replay i compute modes;
+- [x] Control Room LIVE/LAB/SYSTEM i metryki płynności;
+- [x] automatyczna akceptacja 30/60/144 FPS.
+
+Następny etap sprzętowy: finalny CAD mocowania, masa/bezwładność, collision envelope,
+sterownik czterech osi RoArm, kalibracja i fizyczny acceptance. Następny etap jakości:
+10-turowy test głosowy, test barge-in na mikrofonie oraz dłuższa sesja inicjatywy.
+
+## Zrealizowane programowo — 0.8.1
+
+- [x] produktowy układ LIVE: VALE Stage 65% i Conversation 35%;
+- [x] pełny Digital Twin 2.5D z bazą, 4DOF, ekranem i kamerą;
+- [x] wspólny renderer twarzy, naturalne mruganie, gaze i mikroekspresje;
+- [x] lokalna interpolacja ruchu przy częstotliwości odświeżania ekranu;
+- [x] oddzielny strumień kamery i wolniejszy kanał stanu kognitywnego;
+- [x] tryby Simulation i Face Only;
+- [x] osobne Character, Scenarios, Memory, System i History;
+- [x] telemetry wydajności, testy runtime i smoke test działającego GUI.
+
+## Zrealizowane programowo — 0.8.0
+
+- [x] działający Ambient Companion z kamerą, tekstem, głosem i twarzą;
+- [x] Control Room jako główne środowisko obserwacji i strojenia;
+- [x] stan świata, relacji, pamięci i regulatory zachowania;
+- [x] SocialIntent, BehaviorPlan, Observer i `NO_RESPONSE`;
+- [x] semantyczne embodiment przyszłego ramienia RoArm-M2-S;
+- [x] lokalny runtime z opcjonalnym cloud LLM za provider abstraction;
+- [x] telemetry opóźnień i jawny degraded mode;
+- [x] Character Lab, Scenario Lab, testy i dokumentacja.
+
+Najważniejsze kroki do v0.9: pełna kinematyka i RoArm actuator, 10-turowe testy
+głosowe, strojenie obecności na dłuższych sesjach oraz świadomy benchmark local/cloud.
+
 ## Zrealizowane programowo — 0.7.0
 
 - [x] lokalny polski dialog tekst/głos bez chmury;

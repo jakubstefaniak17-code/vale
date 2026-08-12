@@ -1,5 +1,64 @@
 # Dziennik decyzji
 
+## ADR-026: jeden ExpressionPlan jest kontraktem obecności
+
+Body, ekran, gaze, brwi, powieki, mowa i faza tury nie są już niezależnymi efektami.
+PresenceEngine wybiera semantykę, a `ExpressionPlanner` tworzy jeden plan wykonywany
+przez twarz, ruch i rozmowę.
+
+## ADR-027: ruch zależy od czasu, nie od FPS
+
+Silnik używa delta-time i wewnętrznego kroku 240 Hz. Velocity, acceleration i jerk są
+ograniczone per styl. Usunięto osobne sinusoidy z J1–J4; stillness jest stanem, nie
+brakiem renderowania.
+
+## ADR-028: oficjalny URDF jest źródłem geometrii
+
+Wymiary i początki osi RoArm-M2-S pochodzą z repozytorium Waveshare `roarm_ws`.
+Mocowanie DFR1262 i offset kamery pozostają jawną aproksymacją do czasu finalnego CAD.
+
+## ADR-029: inicjatywa jest ograniczonym prawem, nie automatycznym engagement
+
+Inicjatywa wymaga dodatniego marginesu wartości nad kosztem przerwania. Privacy,
+quiet i suppression są twardymi bramkami; cooldown i budżet sesji zapobiegają
+natarczywości. `NO_RESPONSE` pozostaje pełnoprawną decyzją.
+
+## ADR-030: Control Room ma dwa poziomy produktu
+
+LIVE pokazuje model i rozmowę. LAB skupia scenariusze, motion test i charakter.
+SYSTEM przechowuje providery i telemetrię. Minimalny rozmiar informacji operacyjnej
+to 11 px; tożsamością jest czerwony odwrócony trójkąt VALE.
+
+## ADR-021: Control Room jest klientem stanu, nie właścicielem robota
+
+GUI otrzymuje serializowalny RuntimeSnapshot przez lokalne API/SSE. EventBus ma
+ograniczone kolejki. Character i Scenario Lab wysyłają zdarzenia do runtime, ale nie
+sterują twarzą lub actuatorami bezpośrednio.
+
+## ADR-022: SocialIntent przed ekspresją
+
+Presence Engine najpierw wybiera intencję, a następnie BehaviorPlan. Observer zapisuje
+jawne dane systemowe i kody bramek bez prób pokazywania chain-of-thought. `NO_RESPONSE`
+jest prawidłowym wynikiem.
+
+## ADR-023: działający system przed pełną lokalnością
+
+Lokalny Qwen pozostaje domyślny, ale LLM ma również opcjonalny provider chmurowy.
+Brak klucza lub modelu powoduje degraded mode. Obraz nie trafia do cloud LLM, a klucze
+pozostają wyłącznie w ignorowanym `.env`.
+
+## ADR-024: audio nie blokuje rozmowy tekstowej
+
+LLM jest ładowany jako pierwszy, po czym worker natychmiast przyjmuje tekst. Ciężkie
+STT i TTS rozgrzewają się w osobnym wątku. Kamera, audio, tekst i UI nie mogą wzajemnie
+blokować głównego loopu.
+
+## ADR-025: semantyczny RoArm przed pełnym IK
+
+0.8 definiuje BodyPose, ArmPose J1–J4 i orientację ekranu, ale nie deklaruje gotowego
+sterownika fizycznego RoArm-M2-S. LLM nie generuje joint angles. Fizyczny actuator
+zostanie dodany za Motion Plannerem i Safety Limits.
+
 ## ADR-013: względna głębokość bez fałszywych metrów
 
 Bez kalibracji V3 zapisuje wyłącznie klasy względne i źródło estymacji. Układ świata

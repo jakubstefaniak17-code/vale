@@ -24,7 +24,10 @@ Thumbs.db
 
 # Motion Lab records geometry only; session files stay local.
 data/sessions/*.csv
+data/sessions/*.jsonl
 !data/sessions/.gitkeep
+data/memory/*.sqlite
+data/memory/*.sqlite-*
 data/understanding/*.sqlite
 data/understanding/*.sqlite-*
 data/understanding/*.jsonl
