@@ -1,5 +1,25 @@
 # Zadania
 
+## VALE 0.8 — Ambient Companion / Control Room
+
+- [x] wspólne serializowalne modele stanu;
+- [x] bounded EventBus i realtime SSE;
+- [x] tekst, mikrofon, lokalny LLM, STT i TTS w jednym runtime;
+- [x] SocialContext, regulatory InternalState i jawny SocialIntent;
+- [x] Personality Policy rozdzielona od stanu i pamięci;
+- [x] Observer/Decision Trace bez chain-of-thought;
+- [x] lokalna pamięć presence z provenance i polityką SELF_HISTORY;
+- [x] BodyPose, ArmPose, FaceState, GazeTarget i Digital Twin;
+- [x] Control Room LIVE oraz SIMPLE/ADVANCED;
+- [x] Character Lab z live update/reset/save/load;
+- [x] Scenario Lab przez ten sam Behavior Engine;
+- [x] degraded mode, status providerów i opóźnienia etapów;
+- [x] test rzeczywistej kamery, mikrofonu i rozmowy na lokalnym Qwen;
+- [ ] pełne IK oraz fizyczny RoArm-M2-S actuator;
+- [ ] dziesięcioturowy acceptance głosowy w docelowym pokoju;
+- [ ] test cloud provider po świadomym skonfigurowaniu klucza;
+- [ ] scalenie v0.8 po zielonym CI.
+
 ## VALE 0.7 — Cognitive & Conversation Integration
 
 - [x] rozpocząć gałąź 0.7 po scaleniu 0.6 do main;

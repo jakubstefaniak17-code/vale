@@ -1,70 +1,83 @@
-# Architektura VALE 0.7
+# Architektura VALE 0.8
 
-## Jeden kanoniczny przepływ
-
-```text
-Camera
-  ↓
-Face + Pose + Hands + Human Tracking
-  ↓
-Temporal Action Understanding
-  ↓
-Objects + Depth + Scene Graph + Interaction + Pointing + Facial Cues
-  ↓
-Local AI / Evidence Fusion
-  ↓
-UnifiedWorldState
-  ↓
-Behavior + Social Presence
-  ↓
-AttentionManager (jeden właściciel celu)
-  ↓
-HeadTrackingController (eyes-first / head-second)
-  ↓
-MotionPlanner (limity, prędkość, przyspieszenie)
-  ↓
-MotionCommand
-├── SimulatorActuator → Digital Twin
-└── SerialESP32Actuator → USB → firmware → serwa
-```
-
-Równoległa warstwa poznawcza konsumuje snapshot, ale nie omija Attention ani Plannera:
+## Główny przepływ
 
 ```text
-UnifiedWorldState → ConversationContextPacket → Local LLM → CognitiveResponse
-  → ResponsePolicy → NonverbalBehaviorPlanner
-  ├── FaceIntent → FaceIntentArbiter → RobotFaceDisplay
-  └── HeadGestureIntent → HeadPose → Attention/Tracking → MotionPlanner → MotionCommand
-
-Microphone → VAD → faster-whisper → ConversationOrchestrator → Piper → Speakers
-                         ↕
-               structured SQLite memory
+Camera / Microphone / Text / Scenario
+                ↓
+            Observation
+                ↓
+ WorldState + PersonState + SocialContext
+                ↓
+ MemoryContext + InternalState + RelationshipState
+                ↓
+       Presence Engine / Observer
+                ↓
+            SocialIntent
+                ↓
+ BehaviorPlan (speech + face + gaze + BodyPose)
+                ↓
+         EmbodimentState
+         ├── Control Room Digital Twin
+         └── Motion Planner → Safety Limits → Actuator
 ```
 
-Kanoniczny entrypoint to `python -m vale`; oba launchery uruchamiają właśnie ten sam
-program. Wybór actuatora następuje dopiero na końcu. Percepcja, AI ani GUI nie wysyłają
-komend bezpośrednio do serw.
+## Granice modułów
 
-## Źródło prawdy
+`ControlRoomRuntime` jest właścicielem aktualnego snapshotu. Kamera, rozmowa i GUI
+nie współdzielą mutowalnych obiektów: Control Room czyta serializowalny
+`RuntimeSnapshot`, a polecenia przekazuje przez jawne endpointy. `EventBus` ma
+ograniczone kolejki, więc wolny interfejs nie może zatrzymać percepcji lub rozmowy.
 
-`UnifiedWorldState` jest niezmiennym snapshotem konsumowanym przez GUI i przyszłą
-warstwę rozmowy. Zawiera stan człowieka, sceny, zachowania, uwagi, prywatności, ruchu,
-actuatora i ostatnich zdarzeń. Modele modułowe pozostają wewnętrzne i są scalane do
-tego snapshotu.
+Modele stanu znajdują się w `vale.control_room.models`. Obejmują wymagane struktury:
+`Observation`, `WorldState`, `PersonState`, `SocialContext`, `SelfState`,
+`RelationshipState`, `InternalState`, `MemoryContext`, `BehaviorPlan`,
+`EmbodimentState` i `DecisionTrace`.
 
-## Granice bezpieczeństwa
+## Presence Engine
 
-`plan_and_dispatch()` jest wspólną granicą Motion Planner → Actuator. Przy Privacy,
-E-stopie, rozłączeniu lub wyłączonym ruchu nie powstaje żaden `MotionCommand` dla
-actuatora. E-stop jest zatrzaskowy; reset nie włącza ruchu. Po reconnect ruch zawsze
-jest wyłączany.
+`PresenceEngine` aktualizuje regulatory płynnie i deterministycznie. Najpierw wybiera
+`SocialIntent`, następnie tworzy `BehaviorPlan`. `NO_RESPONSE` jest pełnoprawną
+decyzją. Observer zapisuje jawne kody, np. `privacy_gate`,
+`response_candidate_rejected`, `attention_selected` i `behavior_plan`. Nie zapisuje
+ani nie próbuje ujawniać prywatnego toku rozumowania modelu.
 
-Hobby serwa nie zapewniają wiarygodnego feedbacku. API rozróżnia `commanded_pose`
-i `estimated_pose`; system nie deklaruje sterowania closed-loop.
+Osobowość składa się z konfigurowalnego `PresenceProfile`, bieżącego stanu, kontekstu
+relacji i polityki odpowiedzi. Fundamentalne wartości są stałe i nie są suwakami.
 
-## Granica V4
+## Providery
 
-`ConversationContextPacket` zawiera tylko metadane: obecność/postawę/akcję osoby,
-cel uwagi i powód, ważne obiekty, interakcje, zdarzenia, stan robota, pewność i
-niepewność. Nie zawiera obrazu, tensorów landmarków, map segmentacji ani ukrytego
-rozumowania.
+Istnieją granice `LLMProvider`, `STTProvider`, `TTSProvider`, `EmbeddingProvider` i
+`VisionProvider`. Produkcyjny runtime wybiera lokalny llama.cpp lub opcjonalny
+OpenAI-compatible cloud LLM. Audio pozostaje lokalne. Brak providera powoduje jawny
+tryb ograniczony, nie awarię całej aplikacji.
+
+## Pamięć
+
+`ConversationMemoryStore` zachowuje zgodny z v0.7 przepływ rozmowy. Dodatkowy
+`PresenceMemoryStore` przechowuje sześć kategorii pamięci z importance, confidence,
+privacy level, timestamp, last confirmed, decay rate i evidence. `SELF_HISTORY`
+wymaga identyfikatora prawdziwego zdarzenia lub logu.
+
+## Embodiment i bezpieczeństwo
+
+`BehaviorPlan` zawiera semantyczne `BodyPose`, `FaceState`, `GazeTarget`, styl ruchu i
+akcję mowy. Digital Twin mapuje je na cztery wizualne przeguby RoArm-M2-S. Jest to
+symulacja semantyczna, nie pełne IK. Istniejąca ścieżka fizyczna pozostaje:
+
+```text
+semantic intent → Motion Planner → limits / E-stop → SimulatorActuator lub ESP32
+```
+
+Model językowy nigdy nie steruje przegubami bezpośrednio.
+
+## Realtime API
+
+- `GET /api/state` — pełny snapshot;
+- `GET /api/events` — Server-Sent Events;
+- `GET /api/camera.jpg` — ulotna klatka z overlay;
+- `POST /api/chat`, `/api/microphone`, `/api/stop`, `/api/privacy`;
+- `POST /api/scenario` — ta sama polityka zachowania;
+- `GET/POST /api/profile` oraz reset/save/load.
+
+Serwer nasłuchuje wyłącznie na `127.0.0.1` domyślnie.

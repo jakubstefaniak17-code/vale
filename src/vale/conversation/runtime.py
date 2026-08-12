@@ -66,6 +66,7 @@ class ConversationRuntime:
         self._stop = False
         self._cancel_turn = Event()
         self._warmup = False
+        self._audio_warm_thread: Thread | None = None
         self._privacy = False
         self._capture_enabled = False
         self._thread: Thread | None = None
@@ -255,6 +256,8 @@ class ConversationRuntime:
             self._condition.notify_all()
         if self._thread is not None:
             self._thread.join(timeout=3.0)
+        if self._audio_warm_thread is not None:
+            self._audio_warm_thread.join(timeout=1.0)
         self.orchestrator.provider.unload()
         if self.stt is not None:
             self.stt.unload()
@@ -299,10 +302,13 @@ class ConversationRuntime:
                 text = self._pending_text.popleft() if audio is None and self._pending_text else ""
             if warmup:
                 self.orchestrator.provider.load()
-                if self.stt is not None:
-                    self.stt.load()
-                self.tts.load()
                 self._set_state(ConversationState.IDLE)
+                self._audio_warm_thread = Thread(
+                    target=self._warm_audio,
+                    name="vale-audio-warmup",
+                    daemon=True,
+                )
+                self._audio_warm_thread.start()
                 continue
             if self._privacy:
                 continue
@@ -320,6 +326,14 @@ class ConversationRuntime:
                 self.turns.transition(ConversationState.ERROR, time.monotonic(), str(exc), True)
                 self._set_state(ConversationState.ERROR, error=f"{type(exc).__name__}: {exc}")
                 self._resume_capture()
+
+    def _warm_audio(self) -> None:
+        """Preload slow audio providers without delaying text conversation."""
+        if self.stt is not None:
+            self.stt.load()
+        self.tts.load()
+        if not self._privacy:
+            self._set_state(self.snapshot().state)
 
     def _transcribe(self, audio: np.ndarray) -> str:
         assert self.stt is not None

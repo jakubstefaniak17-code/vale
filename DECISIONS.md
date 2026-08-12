@@ -1,5 +1,35 @@
 # Dziennik decyzji
 
+## ADR-021: Control Room jest klientem stanu, nie właścicielem robota
+
+GUI otrzymuje serializowalny RuntimeSnapshot przez lokalne API/SSE. EventBus ma
+ograniczone kolejki. Character i Scenario Lab wysyłają zdarzenia do runtime, ale nie
+sterują twarzą lub actuatorami bezpośrednio.
+
+## ADR-022: SocialIntent przed ekspresją
+
+Presence Engine najpierw wybiera intencję, a następnie BehaviorPlan. Observer zapisuje
+jawne dane systemowe i kody bramek bez prób pokazywania chain-of-thought. `NO_RESPONSE`
+jest prawidłowym wynikiem.
+
+## ADR-023: działający system przed pełną lokalnością
+
+Lokalny Qwen pozostaje domyślny, ale LLM ma również opcjonalny provider chmurowy.
+Brak klucza lub modelu powoduje degraded mode. Obraz nie trafia do cloud LLM, a klucze
+pozostają wyłącznie w ignorowanym `.env`.
+
+## ADR-024: audio nie blokuje rozmowy tekstowej
+
+LLM jest ładowany jako pierwszy, po czym worker natychmiast przyjmuje tekst. Ciężkie
+STT i TTS rozgrzewają się w osobnym wątku. Kamera, audio, tekst i UI nie mogą wzajemnie
+blokować głównego loopu.
+
+## ADR-025: semantyczny RoArm przed pełnym IK
+
+0.8 definiuje BodyPose, ArmPose J1–J4 i orientację ekranu, ale nie deklaruje gotowego
+sterownika fizycznego RoArm-M2-S. LLM nie generuje joint angles. Fizyczny actuator
+zostanie dodany za Motion Plannerem i Safety Limits.
+
 ## ADR-013: względna głębokość bez fałszywych metrów
 
 Bez kalibracji V3 zapisuje wyłącznie klasy względne i źródło estymacji. Układ świata

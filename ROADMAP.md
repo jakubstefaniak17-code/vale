@@ -1,5 +1,30 @@
 # Roadmap VALE
 
+## Zrealizowane programowo — 0.8.1
+
+- [x] produktowy układ LIVE: VALE Stage 65% i Conversation 35%;
+- [x] pełny Digital Twin 2.5D z bazą, 4DOF, ekranem i kamerą;
+- [x] wspólny renderer twarzy, naturalne mruganie, gaze i mikroekspresje;
+- [x] lokalna interpolacja ruchu przy częstotliwości odświeżania ekranu;
+- [x] oddzielny strumień kamery i wolniejszy kanał stanu kognitywnego;
+- [x] tryby Simulation i Face Only;
+- [x] osobne Character, Scenarios, Memory, System i History;
+- [x] telemetry wydajności, testy runtime i smoke test działającego GUI.
+
+## Zrealizowane programowo — 0.8.0
+
+- [x] działający Ambient Companion z kamerą, tekstem, głosem i twarzą;
+- [x] Control Room jako główne środowisko obserwacji i strojenia;
+- [x] stan świata, relacji, pamięci i regulatory zachowania;
+- [x] SocialIntent, BehaviorPlan, Observer i `NO_RESPONSE`;
+- [x] semantyczne embodiment przyszłego ramienia RoArm-M2-S;
+- [x] lokalny runtime z opcjonalnym cloud LLM za provider abstraction;
+- [x] telemetry opóźnień i jawny degraded mode;
+- [x] Character Lab, Scenario Lab, testy i dokumentacja.
+
+Najważniejsze kroki do v0.9: pełna kinematyka i RoArm actuator, 10-turowe testy
+głosowe, strojenie obecności na dłuższych sesjach oraz świadomy benchmark local/cloud.
+
 ## Zrealizowane programowo — 0.7.0
 
 - [x] lokalny polski dialog tekst/głos bez chmury;

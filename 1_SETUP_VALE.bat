@@ -1,13 +1,13 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
-title VALE 0.7 - Setup
+title VALE 0.8 - Setup
 
 :menu
 cls
 echo.
 echo ============================================================
-echo                  VALE 0.7 - SETUP
+echo                  VALE 0.8 - SETUP
 echo ============================================================
 echo.
 echo   1. Recommended setup
