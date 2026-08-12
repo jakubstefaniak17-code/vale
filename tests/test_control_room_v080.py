@@ -25,7 +25,7 @@ from vale.personality.presence import CORE_VALUES, PresenceProfile
 
 def test_runtime_snapshot_is_fully_serializable() -> None:
     encoded = json.dumps(RuntimeSnapshot().to_dict())
-    assert '"version": "0.9.0"' in encoded
+    assert '"version": "0.9.1"' in encoded
     assert '"intent": "OBSERVE"' in encoded
     assert '"ui_renders_per_second": 0.0' in encoded
 
@@ -160,7 +160,7 @@ def test_control_room_http_and_event_stream() -> None:
         connection.request("GET", "/api/state")
         response = connection.getresponse()
         assert response.status == 200
-        assert json.loads(response.read())["version"] == "0.9.0"
+        assert json.loads(response.read())["version"] == "0.9.1"
 
         connection.request(
             "POST",
@@ -228,6 +228,7 @@ def test_control_room_2_static_shell_contains_product_modes() -> None:
     assert "VALE STAGE" in html
     assert "CHARACTER LAB" in html
     assert "simulationOverlay" in html
-    assert 'createValeFace($("stageFace"))' in javascript
+    assert "new DigitalTwin" in javascript
+    assert "CanvasTexture" in (static / "digital-twin.js").read_text(encoding="utf-8")
     assert "requestAnimationFrame(animate)" in javascript
     assert "/api/client-metrics" in javascript

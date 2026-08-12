@@ -48,21 +48,29 @@ class ExpressionPlan:
 
 
 _POSES: dict[str, TargetPose] = {
-    "REST": TargetPose(0, -5, 18, 10),
-    "IDLE": TargetPose(0, -11, 22, 8),
-    "ATTEND_USER": TargetPose(2, -18, 31, 12),
-    "LISTEN": TargetPose(-2, -20, 35, 15),
-    "THINK": TargetPose(-5, -6, 27, 18),
-    "SPEAK": TargetPose(1, -16, 28, 11),
-    "CURIOUS": TargetPose(-4, -24, 39, 18),
-    "AMUSED": TargetPose(4, -15, 25, 9),
-    "UNCERTAIN": TargetPose(-6, -8, 20, 13),
-    "LEAN_IN": TargetPose(1, -27, 43, 17),
-    "LEAN_BACK": TargetPose(-1, 0, 12, 9),
-    "LOOK_ASIDE": TargetPose(-11, -10, 25, 16),
-    "SLEEP": TargetPose(0, 5, 8, 8),
-    "ERROR": TargetPose(0, -3, 12, 11),
+    # Calibrated against the official RoArm chain. Every pose keeps the display
+    # above the VALE station instead of reusing the old CSS-arm angles.
+    "REST": TargetPose(0, 0, 18, 38),
+    "IDLE": TargetPose(0, -8, 25, 30),
+    "ATTEND_USER": TargetPose(2, -15, 32, 23.5),
+    "LISTEN": TargetPose(-2, -18, 38, 25.5),
+    "THINK": TargetPose(-5, 0, 15, 42),
+    "SPEAK": TargetPose(1, -12, 30, 26),
+    "CURIOUS": TargetPose(-4, -22, 40, 27),
+    "AMUSED": TargetPose(4, -8, 28, 25.5),
+    "UNCERTAIN": TargetPose(-6, 4, 18, 43),
+    "LEAN_IN": TargetPose(1, -25, 48, 22),
+    "LEAN_BACK": TargetPose(-1, 12, 8, 55),
+    "LOOK_ASIDE": TargetPose(-14, -5, 25, 40),
+    "SLEEP": TargetPose(0, 55, 125, 11),
+    "ERROR": TargetPose(0, 20, 25, 47),
 }
+
+
+def pose_library() -> dict[str, TargetPose]:
+    """Return a copy of the hardware-calibrated semantic pose library."""
+
+    return dict(_POSES)
 
 
 class ExpressionPlanner:

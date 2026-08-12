@@ -216,7 +216,7 @@ class ControlRoomRuntime:
         self.conversation.start(load_model=True)
         self._thread = Thread(target=self._run, name="vale-v090-runtime", daemon=True)
         self._thread.start()
-        self.events.publish("runtime.started", {"version": "0.9.0"})
+        self.events.publish("runtime.started", {"version": "0.9.1"})
 
     def close(self) -> None:
         self._stop.set()

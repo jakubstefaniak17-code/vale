@@ -1,0 +1,233 @@
+{
+  "schema": "vale.robot-description.v1",
+  "name": "VALE / Waveshare RoArm-M2-S wrist",
+  "source": "https://github.com/waveshareteam/roarm_ws_em0/tree/ros2-humble/src/roarm_main/roarm_description",
+  "source_revision": "f06b2ed6c1ddc5b7690975fdbba84aab626a2229",
+  "license": "MIT (roarm_description package.xml)",
+  "units": "metres / radians",
+  "root_link": "base_link",
+  "links": [
+    {
+      "name": "base_link",
+      "mass_kg": 0.326392759093976,
+      "visual": {
+        "filename": "package://roarm_description/meshes/base_link.STL",
+        "origin_m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rpy_rad": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "source": "official"
+      }
+    },
+    {
+      "name": "link1",
+      "mass_kg": 0.0928887601998397,
+      "visual": {
+        "filename": "package://roarm_description/meshes/link1.STL",
+        "origin_m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rpy_rad": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "source": "official"
+      }
+    },
+    {
+      "name": "link2",
+      "mass_kg": 0.0895817175833772,
+      "visual": {
+        "filename": "package://roarm_description/meshes/link2.STL",
+        "origin_m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rpy_rad": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "source": "official"
+      }
+    },
+    {
+      "name": "link3",
+      "mass_kg": 0.123009044986454,
+      "visual": {
+        "filename": "package://roarm_description/meshes/link3.STL",
+        "origin_m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rpy_rad": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "source": "official"
+      }
+    },
+    {
+      "name": "hand_tcp",
+      "mass_kg": null,
+      "visual": null
+    }
+  ],
+  "joints": [
+    {
+      "name": "base_link_to_link1",
+      "parent": "base_link",
+      "child": "link1",
+      "origin_m": [
+        0.0100000008759151,
+        0.0,
+        0.123059270461044
+      ],
+      "rpy_rad": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "axis": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "lower_rad": -3.1416,
+      "upper_rad": 3.1416,
+      "kind": "revolute",
+      "source": "official"
+    },
+    {
+      "name": "link1_to_link2",
+      "parent": "link1",
+      "child": "link2",
+      "origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rpy_rad": [
+        -1.5707963267949,
+        -1.5707963267949,
+        0.0
+      ],
+      "axis": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "lower_rad": -1.5708,
+      "upper_rad": 1.5708,
+      "kind": "revolute",
+      "source": "official"
+    },
+    {
+      "name": "link2_to_link3",
+      "parent": "link2",
+      "child": "link3",
+      "origin_m": [
+        0.236815132922094,
+        0.0300023995170449,
+        0.0
+      ],
+      "rpy_rad": [
+        0.0,
+        0.0,
+        1.5707963267949
+      ],
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "lower_rad": -1.0,
+      "upper_rad": 3.1416,
+      "kind": "revolute",
+      "source": "official"
+    },
+    {
+      "name": "link3_to_gripper_link",
+      "parent": "link3",
+      "child": "gripper_link",
+      "origin_m": [
+        0.002906,
+        -0.21599,
+        -0.00066683
+      ],
+      "rpy_rad": [
+        -1.5708,
+        0.0,
+        -1.5708
+      ],
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "lower_rad": 0.0,
+      "upper_rad": 1.5,
+      "kind": "revolute",
+      "source": "official"
+    }
+  ],
+  "joint_aliases": {
+    "base_link_to_link1": "J1",
+    "link1_to_link2": "J2",
+    "link2_to_link3": "J3",
+    "link3_to_gripper_link": "J4"
+  },
+  "vale_prototype": {
+    "display": {
+      "model": "DFRobot DFR1262",
+      "diagonal_inches": 6.67,
+      "width_px": 2400,
+      "height_px": 1080,
+      "panel_width_mm": 162.56,
+      "panel_height_mm": 74.46,
+      "housing_width_mm": 171.0,
+      "housing_height_mm": 83.0,
+      "housing_depth_mm": 16.0,
+      "mass_estimate_g": 155.0,
+      "source": "https://www.dfrobot.com/product-3113.html",
+      "geometry_source": "panel: manufacturer; housing and mass: VALE prototype estimate"
+    },
+    "display_mount_offset_m": [
+      0.042,
+      0.0,
+      0.0
+    ],
+    "base_station_m": [
+      0.24,
+      0.205,
+      0.092
+    ],
+    "camera_position_m": [
+      0.0,
+      -0.089,
+      0.076
+    ],
+    "camera_fov_deg": 78.0
+  },
+  "provenance": {
+    "arm_kinematics": "official URDF",
+    "arm_meshes": "official roarm_description MIT package",
+    "display_panel": "manufacturer dimensions",
+    "display_mount": "VALE prototype",
+    "base_station": "VALE prototype",
+    "camera_mount": "VALE prototype",
+    "dynamic_limits": "VALE conservative estimate pending physical validation"
+  }
+}
