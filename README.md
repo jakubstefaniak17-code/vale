@@ -1,4 +1,4 @@
-# VALE 0.9 — Unified Presence
+# VALE 0.9.1 — Hardware-grounded 3D Digital Twin
 
 VALE 0.9 jest jednym lokalnym produktem łączącym rozmowę, percepcję, osobowość,
 pamięć, inicjatywę i cyfrowe ciało przyszłego robota. Główny ekran składa się z dwóch
@@ -17,7 +17,21 @@ kalibracji i nie jest potrzebny do zwykłego uruchomienia produktu.
 Nie trzeba otwierać PowerShella. Jeżeli przeglądarka nie otworzy się automatycznie,
 wpisz powyższy adres w Chrome, Edge lub przeglądarce Codex.
 
-## Co jest nowe w 0.9
+## Co jest nowe w 0.9.1
+
+- Stage jest prawdziwą sceną Three.js/WebGL opartą na oficjalnym URDF i meshach
+  Waveshare RoArm-M2-S, nie ilustracją CSS;
+- ekran DFR1262 jest fizycznym elementem łańcucha J1–J4, a twarz jego CanvasTexture;
+- LAB oferuje orbitę, widok inżynierski, wymiary, workspace, frustum, Joint Inspector
+  i Pose Editor;
+- pozycje są skalibrowane do prawdziwej geometrii, a synchronizowana trajektoria
+  quintic zasila ten sam kontrakt, który obsłuży przyszły `RoArmActuator`;
+- źródła, rewizje i wszystkie założenia prototypowe opisuje
+  `docs/ROARM_DIGITAL_TWIN.md`.
+
+Pozostałe warstwy rozmowy, percepcji i osobowości pochodzą z 0.9 bez redesignu.
+
+## Fundament 0.9
 
 - jeden `ExpressionPlan` koordynuje ciało, wzrok, brwi, powieki, mowę i fazę tury;
 - jeden silnik delta-time składa pozę semantyczną, gaze i ograniczone gesty;
@@ -71,7 +85,7 @@ rozmowy ani przeładowywać modelu w tle.
 
 ## Ważne ograniczenie sprzętowe
 
-VALE 0.9 jest zaawansowanym Digital Twin i runtime produktu, ale nie jest jeszcze
+VALE 0.9.1 jest zaawansowanym Digital Twin i runtime produktu, ale nie jest jeszcze
 gotowym sterownikiem fizycznego RoArm-M2-S z ekranem. Geometria została urealniona,
 jednak mocowanie ekranu, masa, bezwładność, zasilanie, kolizje, końcowe limity i
 kalibracja prawdziwych osi wymagają CAD oraz testów stanowiskowych. Samo podłączenie

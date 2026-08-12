@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.9.1 — Hardware-grounded 3D Digital Twin
+
+- zastąpiono ilustrację 2.5D prawdziwą sceną Three.js/WebGL z cieniami i kamerą 3D;
+- zaimportowano oficjalny URDF, hierarchię i meshe Waveshare RoArm-M2-S;
+- dodano deterministyczny `RobotDescription`, FK, profil hardware i jawne provenance;
+- zamontowano prototyp VALE: bazę, kamerę oraz DFR1262 z twarzą jako CanvasTexture;
+- dodano synchronizowane trajektorie quintic, limity dynamiki i attention cascade;
+- rozbudowano LAB o orbitę, engineering view, wymiary, workspace, frustum, Joint
+  Inspector i Pose Editor;
+- przygotowano kontrakt `RoArmActuator` zgodny z oficjalnym protokołem JSON;
+- dodano testy geometrii, FK, trajektorii, jitteru, uwagi, kolizji i renderera oraz
+  sześć referencyjnych screenshotów.
+
 ## 0.9.0 — Product Integration / Natural Presence / Unified VALE
 
 - zunifikowano semantyczną decyzję, ciało, ekran, gaze i mowę przez `ExpressionPlan`;

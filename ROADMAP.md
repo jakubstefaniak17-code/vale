@@ -1,5 +1,20 @@
 # Roadmap VALE
 
+## Zrealizowane programowo — 0.9.1
+
+- [x] prawdziwy Digital Twin Three.js z oficjalnym URDF i meshami RoArm-M2-S;
+- [x] deterministyczny kinematic chain J1–J4 i testy FK;
+- [x] ekran DFR1262 jako tekstura 3D, prototyp bazy, mountu i kamery;
+- [x] delta-time trajectory z synchronizacją, velocity/acceleration i smooth stop;
+- [x] attention cascade eyes-first, filtr celu i brak ciągłego breathing;
+- [x] orbit, PRODUCT/ENGINEERING, wymiary, workspace, frustum i grid;
+- [x] Joint Inspector, metryki jitteru, Pose Editor i motion replay;
+- [x] kontrakt RoArm JSON, provenance oraz sześć obrazów regresji wizualnej.
+
+Następny etap hardware: finalny CAD adaptera i shellu, pomiar masy/środka ciężkości,
+pełny collision envelope, kalibracja zer/kierunków oraz ostrożny test E-stop bez
+obciążenia. Do tego czasu actuator pozostaje przygotowany, lecz niewłączony.
+
 ## Zrealizowane programowo — 0.9.0
 
 - [x] jeden produktowy runtime i `RuntimeSnapshot`;

@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vale-robot"
-version = "0.9.0"
-description = "VALE unified embodied companion runtime and realtime Control Room."
+version = "0.9.1"
+description = "VALE hardware-grounded 3D Digital Twin and embodied companion runtime."
 readme = "README.md"
 requires-python = ">=3.12"
 license = { text = "Proprietary" }
@@ -62,7 +62,13 @@ vale-model-benchmark = "vale.app.model_benchmark:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-"vale.control_room" = ["static/*.html", "static/*.css", "static/*.js"]
+"vale.control_room" = [
+  "static/*.html",
+  "static/*.css",
+  "static/*.js",
+  "static/vendor/three/*",
+  "static/assets/robot/roarm/*",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
