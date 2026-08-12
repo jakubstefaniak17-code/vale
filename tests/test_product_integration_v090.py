@@ -147,3 +147,13 @@ def test_control_room_has_unified_motion_face_and_product_lab() -> None:
     assert "breathing" not in javascript
     assert "vale-brow" in html or "vale-brow" in javascript
     assert "aspect-ratio:2400/1080" in css
+
+
+def test_windows_launcher_and_camera_disconnect_are_product_clean() -> None:
+    root = Path(__file__).parents[1]
+    launcher = (root / "scripts" / "run_vale.bat").read_text(encoding="utf-8")
+    server = (root / "src" / "vale" / "control_room" / "server.py").read_text(
+        encoding="utf-8"
+    )
+    assert "title VALE 0.9 - Unified Presence" in launcher
+    assert "ConnectionAbortedError" in server

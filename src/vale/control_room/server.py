@@ -178,7 +178,12 @@ class ControlRoomHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(jpeg)))
         self.send_header("Cache-Control", "no-store, max-age=0")
         self.end_headers()
-        self.wfile.write(jpeg)
+        try:
+            self.wfile.write(jpeg)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            # Replacing the browser image source may cancel an in-flight frame request.
+            # This is a normal client lifecycle event, not a runtime failure.
+            return
 
     def _camera_stream(self) -> None:
         boundary = b"vale-frame"
