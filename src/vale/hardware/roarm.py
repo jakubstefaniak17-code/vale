@@ -8,6 +8,12 @@ from typing import Protocol
 
 import serial
 
+from vale.embodiment.geometry import RoArmM2SProfile
+from vale.embodiment.joint_mapping import (
+    DEFAULT_JOINT_MAPPING,
+    JointAngleDomain,
+    JointAngles,
+)
 from vale.embodiment.motion import TargetPose
 
 
@@ -83,12 +89,16 @@ class RoArmActuator:
         payload = json.loads(raw)
         if int(payload.get("T", -1)) != 1051:
             return self._joint_state
-        pose = TargetPose(
-            math.degrees(float(payload.get("b", 0.0))),
-            math.degrees(float(payload.get("s", 0.0))),
-            math.degrees(float(payload.get("e", 0.0))),
-            math.degrees(float(payload.get("t", 0.0))),
+        hardware = JointAngles(
+            JointAngleDomain.HARDWARE,
+            TargetPose(
+                float(payload.get("b", 0.0)),
+                float(payload.get("s", 0.0)),
+                float(payload.get("e", 0.0)),
+                float(payload.get("t", math.pi)),
+            ),
         )
+        pose = DEFAULT_JOINT_MAPPING.hardware_to_logical(hardware).degrees()
         torque = TargetPose(
             float(payload.get("torB", 0.0)),
             float(payload.get("torS", 0.0)),
@@ -108,13 +118,22 @@ class RoArmActuator:
         acceleration_deg_s2: float = 10.0,
     ) -> None:
         self._require_motion()
+        profile = RoArmM2SProfile()
+        for value, joint in zip(target.values(), profile.joints, strict=True):
+            if not joint.minimum_deg <= value <= joint.maximum_deg:
+                raise ValueError(
+                    f"{joint.name} logical target {value:.3f} deg is outside "
+                    f"[{joint.minimum_deg:.3f}, {joint.maximum_deg:.3f}]"
+                )
+        logical = JointAngles.from_degrees(JointAngleDomain.LOGICAL, target)
+        hardware = DEFAULT_JOINT_MAPPING.logical_to_hardware(logical).radians
         self._send(
             {
                 "T": 102,
-                "base": math.radians(target.j1),
-                "shoulder": math.radians(target.j2),
-                "elbow": math.radians(target.j3),
-                "hand": math.radians(target.j4),
+                "base": hardware.j1,
+                "shoulder": hardware.j2,
+                "elbow": hardware.j3,
+                "hand": hardware.j4,
                 "spd": math.radians(max(0.0, speed_deg_s)),
                 "acc": min(22.5, max(0.0, acceleration_deg_s2)),
             }
@@ -144,11 +163,19 @@ class RoArmActuator:
         self._estop_latched = False
 
     def health(self) -> dict[str, object]:
+        profile = RoArmM2SProfile()
         return {
             **asdict(self.telemetry()),
             "port": self.port,
             "baud_rate": self.baud_rate,
             "feedback": "real encoder/torque feedback when connected",
+            "eoat": {
+                "required_mode": "wrist",
+                "mode": profile.wrist_eoat_mode,
+                "mode_command": profile.wrist_eoat_mode_command,
+                "custom_tool_geometry": profile.custom_tool_geometry_command,
+                "automatically_configured": False,
+            },
         }
 
     def telemetry(self) -> RoArmTelemetry:

@@ -12,6 +12,11 @@ WAVESHARE_DESCRIPTION_SOURCE = (
 WAVESHARE_DESCRIPTION_REVISION = "f06b2ed6c1ddc5b7690975fdbba84aab626a2229"
 
 type Vector3 = tuple[float, float, float]
+type Matrix3 = tuple[
+    tuple[float, float, float],
+    tuple[float, float, float],
+    tuple[float, float, float],
+]
 type Matrix4 = tuple[
     tuple[float, float, float, float],
     tuple[float, float, float, float],
@@ -163,6 +168,7 @@ class JointGeometry:
     maximum_jerk_deg_s3: float
     geometry_source: str = "official"
     dynamics_source: str = "VALE conservative estimate; official URDF publishes zero limits"
+    limit_source: str = "official URDF"
 
 
 @dataclass(frozen=True, slots=True)
@@ -189,6 +195,53 @@ class DisplayHardwareProfile:
 
 
 @dataclass(frozen=True, slots=True)
+class ValeHeadGeometry:
+    """Fixed v0.9.2 CAD contract from the RoArm J4 frame to the visible face.
+
+    The rotation is independent of the scene viewer. It is a provisional adapter
+    datum chosen so DISPLAY_FACE is upright and looks along BASE -Y at the VALE
+    neutral head pose. It must be replaced by measured CAD before hardware release.
+    """
+
+    model: str = "VALE_HEAD_V01"
+    j4_to_mount_offset_mm: Vector3 = (42.0, 0.0, 0.0)
+    j4_to_mount_rotation: Matrix3 = (
+        (0.544635954402, 0.838672568511, 0.0),
+        (-0.000003080616, 0.000002000560, 0.999999999993),
+        (0.838672568505, -0.544635954399, 0.000003673205),
+    )
+    mount_to_face_offset_mm: Vector3 = (0.0, 0.0, 62.5)
+    face_forward_axis: Vector3 = (0.0, 0.0, 1.0)
+    face_up_axis: Vector3 = (0.0, 1.0, 0.0)
+    active_area_mm: tuple[float, float] = (162.56, 74.46)
+    bezel_size_mm: tuple[float, float, float] = (171.0, 83.0, 16.0)
+    rear_housing_size_mm: tuple[float, float, float] = (130.0, 51.0, 18.0)
+    neck_interface_mm: tuple[float, float, float] = (55.0, 40.0, 32.0)
+    source: str = "VALE_HEAD_V01 provisional mechanical datum"
+    validation: str = "simulation-calibrated; pending measured CAD and physical load test"
+
+
+@dataclass(frozen=True, slots=True)
+class CoordinateFrameContract:
+    frames: tuple[str, ...] = (
+        "WORLD",
+        "BASE",
+        "CAMERA",
+        "J1",
+        "J2",
+        "J3",
+        "J4",
+        "DISPLAY_MOUNT",
+        "DISPLAY_FACE",
+        "ATTENTION_TARGET",
+    )
+    base_axes: str = "+X arm reference, +Y rear, +Z up; nominal user direction is -Y"
+    display_forward_definition: str = (
+        "unit +Z axis of DISPLAY_FACE transformed into BASE; never derived from viewer camera"
+    )
+
+
+@dataclass(frozen=True, slots=True)
 class RoArmM2SProfile:
     """Hardware profile separating official kinematics from VALE assumptions."""
 
@@ -196,6 +249,11 @@ class RoArmM2SProfile:
     geometry_source: str = WAVESHARE_DESCRIPTION_SOURCE
     geometry_revision: str = WAVESHARE_DESCRIPTION_REVISION
     wrist_configuration: str = "EoAT wrist; stock gripper replaced by VALE_DISPLAY_MOUNT"
+    wrist_eoat_mode: int = 1
+    wrist_eoat_mode_command: str = '{"T":1,"mode":1}'
+    wrist_hardware_range_rad: tuple[float, float] = (1.08, 5.20)
+    wrist_configuration_source: str = "https://www.waveshare.com/wiki/RoArm-M2-S_EoAT_Setting"
+    custom_tool_geometry_command: str = '{"T":2,"pos":TBD,"ea":TBD,"eb":TBD}'
     payload_kg: float = 0.5
     payload_reach_m: float = 0.5
     robot_mass_kg_max: float = 0.85
@@ -223,12 +281,17 @@ class ArmGeometry:
     base_station_mm: Vector3 = (240.0, 205.0, 92.0)
     camera_position_mm: Vector3 = (0.0, -89.0, 76.0)
     camera_fov_deg: float = 78.0
+    camera_vertical_fov_deg: float = 49.0
+    head: ValeHeadGeometry = field(default_factory=ValeHeadGeometry)
+    frames: CoordinateFrameContract = field(default_factory=CoordinateFrameContract)
     provenance: dict[str, str] = field(
         default_factory=lambda: {
             "arm_kinematics": "official URDF",
             "arm_meshes": "official roarm_description MIT package",
             "display_panel": "manufacturer dimensions",
             "display_mount": "VALE prototype",
+            "display_frames": "VALE_HEAD_V01 fixed provisional CAD datum",
+            "wrist_limits": "official Waveshare EoAT wrist range mapped into VALE logical",
             "base_station": "VALE prototype",
             "camera_mount": "VALE prototype",
             "dynamic_limits": "VALE conservative estimate pending physical validation",
@@ -323,12 +386,16 @@ def _official_joints() -> tuple[JointGeometry, ...]:
             (2.906, -215.99, -0.66683),
             (-1.5708, 0, -1.5708),
             (0, 0, 1),
-            0,
-            math.degrees(1.5),
+            math.degrees(math.pi - 5.20),
+            math.degrees(math.pi - 1.08),
             0,
             55,
             120,
             520,
+            limit_source=(
+                "official Waveshare EoAT wrist hardware range 1.08..5.20 rad, "
+                "mapped by hardware=pi-logical"
+            ),
         ),
     )
 

@@ -21,7 +21,16 @@ function box(size, surface, radiusHint = 0) {
 
 function applyTransform(object, xyz = [0, 0, 0], rpy = [0, 0, 0]) {
   object.position.fromArray(xyz);
-  object.rotation.set(rpy[0], rpy[1], rpy[2], "XYZ");
+  const [roll,pitch,yaw]=rpy;
+  const cr=Math.cos(roll),sr=Math.sin(roll),cp=Math.cos(pitch),sp=Math.sin(pitch),cy=Math.cos(yaw),sy=Math.sin(yaw);
+  const urdfRotation=new THREE.Matrix4();
+  urdfRotation.set(
+    cy*cp,cy*sp*sr-sy*cr,cy*sp*cr+sy*sr,0,
+    sy*cp,sy*sp*sr+cy*cr,sy*sp*cr-cy*sr,0,
+    -sp,cp*sr,cp*cr,0,
+    0,0,0,1,
+  );
+  object.quaternion.setFromRotationMatrix(urdfRotation);
 }
 
 function labelSprite(text, color = "#d5ddd8") {
@@ -220,9 +229,7 @@ class DigitalTwin {
     await this.buildRobot();
     this.setJointState({ j1: 0, j2: -8, j3: 25, j4: 30 });
     this.scene.updateMatrixWorld(true);
-    // One-time prototype mount calibration at the hardware-validated IDLE pose.
-    // The resulting local quaternion is then carried by the wrist like real CAD.
-    this.displayMount.lookAt(this.camera.position);
+    this.setAttentionTarget([0.215617187, -0.95, 0.568180191]);
     this.setMode("product");
     this.resetView();
     this.resize();
@@ -331,6 +338,7 @@ class DigitalTwin {
     mechanism.name = "ROARM_M2_S_MECHANISM";
     mechanism.position.z = 0.07;
     this.robotRoot.add(mechanism);
+    this.mechanism = mechanism;
     const rootLink = new THREE.Group();
     rootLink.name = description.root_link;
     mechanism.add(rootLink);
@@ -382,9 +390,20 @@ class DigitalTwin {
 
   buildDisplay(wrist) {
     if (!wrist) throw new Error("RoArm J4 wrist transform is missing");
+    const head = this.description.vale_prototype.head;
+    if (!head) throw new Error("VALE_HEAD_V01 frame contract is missing");
     const mount = new THREE.Group();
     mount.name = "VALE_DISPLAY_MOUNT";
-    mount.position.set(0.042, 0, 0);
+    mount.position.fromArray(head.j4_to_mount_offset_m);
+    const rotation = head.j4_to_mount_rotation;
+    const rotationMatrix = new THREE.Matrix4();
+    rotationMatrix.set(
+      rotation[0][0], rotation[0][1], rotation[0][2], 0,
+      rotation[1][0], rotation[1][1], rotation[1][2], 0,
+      rotation[2][0], rotation[2][1], rotation[2][2], 0,
+      0, 0, 0, 1,
+    );
+    mount.quaternion.setFromRotationMatrix(rotationMatrix);
     wrist.add(mount);
     const bracket = box([0.055, 0.04, 0.032], material(0x242a30, 0.76, 0.32));
     bracket.position.z = 0.018;
@@ -408,10 +427,22 @@ class DigitalTwin {
       }),
     );
     screen.name = "VALE_FACE_SURFACE_DFR1262";
-    screen.position.z = 0.0625;
+    screen.position.fromArray(head.mount_to_face_offset_m);
     mount.add(screen);
     this.displayMount = mount;
     this.faceSurface = screen;
+    this.displayForward = new THREE.ArrowHelper(new THREE.Vector3(0, -1, 0), new THREE.Vector3(), 0.22, 0x70d6b0, 0.035, 0.018);
+    this.targetRay = new THREE.ArrowHelper(new THREE.Vector3(0, -1, 0), new THREE.Vector3(), 0.22, 0xe2b96f, 0.035, 0.018);
+    this.displayForward.visible = false;
+    this.targetRay.visible = false;
+    this.scene.add(this.displayForward, this.targetRay);
+    this.attentionMarker = new THREE.Mesh(
+      new THREE.SphereGeometry(0.025, 20, 12),
+      new THREE.MeshBasicMaterial({ color: 0xe2b96f, transparent: true, opacity: 0.9 }),
+    );
+    this.attentionMarker.name = "ATTENTION_TARGET";
+    this.attentionMarker.visible = false;
+    this.mechanism.add(this.attentionMarker);
   }
 
   setJointState(position, velocity = {}, acceleration = {}, target = null, now = performance.now()) {
@@ -434,6 +465,35 @@ class DigitalTwin {
     }
     this.samples.push({ now, position: { ...position }, velocity: { ...velocity }, acceleration: { ...acceleration }, target: target ? { ...target } : null });
     this.samples = this.samples.filter((sample) => now - sample.now <= 5000);
+    this.scene.updateMatrixWorld(true);
+    this.updateEngineeringVectors();
+  }
+
+  setAttentionTarget(position) {
+    this.attentionTarget = new THREE.Vector3(...position);
+    if (this.attentionMarker) this.attentionMarker.position.copy(this.attentionTarget);
+    this.scene.updateMatrixWorld(true);
+    this.updateEngineeringVectors();
+  }
+
+  updateEngineeringVectors() {
+    if (!this.faceSurface || !this.attentionTarget || !this.mechanism) return;
+    const faceWorld = this.faceSurface.getWorldPosition(new THREE.Vector3());
+    const forwardWorld = this.faceSurface.getWorldDirection(new THREE.Vector3()).normalize();
+    const targetWorld = this.mechanism.localToWorld(this.attentionTarget.clone());
+    const targetDirection = targetWorld.clone().sub(faceWorld).normalize();
+    const targetDistance = Math.min(0.7, Math.max(0.08, faceWorld.distanceTo(targetWorld)));
+    this.displayForward.position.copy(faceWorld);
+    this.displayForward.setDirection(forwardWorld);
+    this.displayForward.setLength(0.24, 0.035, 0.018);
+    this.targetRay.position.copy(faceWorld);
+    this.targetRay.setDirection(targetDirection);
+    this.targetRay.setLength(targetDistance, 0.035, 0.018);
+    this.angularErrorDeg = Math.acos(THREE.MathUtils.clamp(forwardWorld.dot(targetDirection), -1, 1)) / DEG;
+    this.host.dataset.facePosition = faceWorld.toArray().map(value => value.toFixed(5)).join(",");
+    this.host.dataset.displayForward = forwardWorld.toArray().map(value => value.toFixed(5)).join(",");
+    this.host.dataset.targetDirection = targetDirection.toArray().map(value => value.toFixed(5)).join(",");
+    this.host.dataset.angularError = this.angularErrorDeg.toFixed(3);
   }
 
   updateFace(values) {
@@ -445,6 +505,9 @@ class DigitalTwin {
     this.axes.forEach((helper) => { helper.visible = this.engineering; });
     this.labels.forEach((label) => { label.visible = this.engineering; });
     this.productParts.forEach((part) => { part.material.wireframe = this.engineering; });
+    if (this.displayForward) this.displayForward.visible = this.engineering;
+    if (this.targetRay) this.targetRay.visible = this.engineering;
+    if (this.attentionMarker) this.attentionMarker.visible = this.engineering;
   }
 
   setOrbit(enabled) {
@@ -510,6 +573,7 @@ class DigitalTwin {
       maximumVelocity: velocities.length ? Math.max(...velocities) : 0,
       maximumAcceleration: accelerations.length ? Math.max(...accelerations) : 0,
       targetUpdatesPerSecond: this.targetUpdates.length / 5,
+      angularErrorDeg: this.angularErrorDeg || 0,
       reversals: { ...this.directionReversals },
     };
   }
